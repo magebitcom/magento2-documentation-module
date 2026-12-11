@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Magebit\Documentation\Test\Unit\Model\Path;
 
 use Magebit\Documentation\Model\Path\Resolver;
+use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Component\ComponentRegistrarInterface;
 use Magento\Framework\Filesystem\Driver\File;
@@ -60,7 +61,15 @@ class ResolverTest extends TestCase
                     : null
         );
 
-        $this->resolver = new Resolver($this->registrar, new File());
+        mkdir($this->root . '/project/docs/manuals/images', 0777, true);
+        mkdir($this->root . '/project/app/etc', 0777, true);
+        file_put_contents($this->root . '/project/docs/manuals/README.md', '# Manual');
+        file_put_contents($this->root . '/project/app/etc/env.php', '<?php return [];');
+
+        $directoryList = $this->createMock(DirectoryList::class);
+        $directoryList->method('getRoot')->willReturn($this->root . '/project');
+
+        $this->resolver = new Resolver($this->registrar, new File(), $directoryList);
     }
 
     protected function tearDown(): void
@@ -195,5 +204,54 @@ class ResolverTest extends TestCase
     public function testReturnsNullForChangelogInUnknownModule(): void
     {
         $this->assertNull($this->resolver->resolveChangelogFile('Vendor_A', 'Vendor_Missing::CHANGELOG.md'));
+    }
+
+    public function testProjectDocsPrefixResolvesUnderRootDocs(): void
+    {
+        $this->assertSame(
+            $this->root . '/project/docs/manuals',
+            $this->resolver->resolveSectionRoot('UserGuide', 'docs::manuals')
+        );
+    }
+
+    public function testProjectDocsPrefixIgnoresTheDeclaringModule(): void
+    {
+        $this->assertSame(
+            $this->root . '/project/docs/manuals',
+            $this->resolver->resolveSectionRoot('Vendor_A', 'docs::manuals')
+        );
+    }
+
+    public function testProjectDocsPrefixRefusesTraversal(): void
+    {
+        $this->assertNull($this->resolver->resolveSectionRoot('UserGuide', 'docs::../app/etc'));
+        $this->assertNull($this->resolver->resolveSectionRoot('UserGuide', 'docs::manuals/../../app'));
+    }
+
+    public function testProjectDocsPrefixNeedsAPath(): void
+    {
+        $this->assertNull($this->resolver->resolveSectionRoot('UserGuide', 'docs::'));
+    }
+
+    public function testProjectDocsPrefixNeedsADirectory(): void
+    {
+        $this->assertNull($this->resolver->resolveSectionRoot('UserGuide', 'docs::missing'));
+        $this->assertNull($this->resolver->resolveSectionRoot('UserGuide', 'docs::manuals/README.md'));
+    }
+
+    public function testProjectDocsPrefixServesFilesOnlyInsideTheFolder(): void
+    {
+        $root = (string)$this->resolver->resolveSectionRoot('UserGuide', 'docs::manuals');
+
+        $this->assertSame($root . '/README.md', $this->resolver->resolveFile($root, 'README.md', ['md']));
+        $this->assertNull($this->resolver->resolveFile($root, '../../app/etc/env.php', ['php']));
+    }
+
+    public function testModulePrefixStillResolves(): void
+    {
+        $this->assertSame(
+            $this->root . '/Vendor_B/Docs',
+            $this->resolver->resolveSectionRoot('UserGuide', 'Vendor_B::Docs')
+        );
     }
 }

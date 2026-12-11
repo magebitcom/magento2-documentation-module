@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Magebit\Documentation\Model\Path;
 
 use Magebit\Documentation\Api\PathResolverInterface;
+use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Component\ComponentRegistrarInterface;
 use Magento\Framework\Exception\FileSystemException;
@@ -22,12 +23,19 @@ use Magento\Framework\Filesystem\Driver\File as FileDriver;
 class Resolver implements PathResolverInterface
 {
     /**
+     * The prefix that points a path at the project's own docs folder instead of a module, as in "docs::guide".
+     */
+    public const PROJECT_DOCS = 'docs';
+
+    /**
      * @param ComponentRegistrarInterface $componentRegistrar
      * @param FileDriver $fileDriver
+     * @param DirectoryList $directoryList
      */
     public function __construct(
         private readonly ComponentRegistrarInterface $componentRegistrar,
-        private readonly FileDriver $fileDriver
+        private readonly FileDriver $fileDriver,
+        private readonly DirectoryList $directoryList
     ) {
     }
 
@@ -139,13 +147,18 @@ class Resolver implements PathResolverInterface
     }
 
     /**
-     * Look up where a module lives on disk.
+     * Look up where a module lives on disk, or the project's docs folder for the docs prefix.
      *
      * @param string $moduleName
      * @return string|null
      */
     private function moduleDirectory(string $moduleName): ?string
     {
+        if ($moduleName === self::PROJECT_DOCS) {
+            return rtrim($this->directoryList->getRoot(), DIRECTORY_SEPARATOR)
+                . DIRECTORY_SEPARATOR . self::PROJECT_DOCS;
+        }
+
         $modulePath = $this->componentRegistrar->getPath(ComponentRegistrar::MODULE, $moduleName);
 
         return $modulePath === null || $modulePath === '' ? null : $modulePath;
