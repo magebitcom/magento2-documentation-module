@@ -12,16 +12,18 @@ namespace Magebit\Documentation\Model\Config;
 
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Config\FileResolverInterface;
-use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Filesystem;
 
 /**
  * Finds every module's documentation.xml, then the project's own app/etc/documentation.xml.
  *
- * The project file comes last, so its entries merge into the module entries of the same name.
+ * The project file comes last, so its entries merge into the module entries of the same name. It is
+ * global configuration, so it is added only when the global scope is read.
  */
 class FileResolver implements FileResolverInterface
 {
+    private const GLOBAL_SCOPE = 'global';
+
     /**
      * @param FileResolverInterface $moduleFileResolver
      * @param Filesystem $filesystem
@@ -35,6 +37,8 @@ class FileResolver implements FileResolverInterface
     /**
      * Every module's file keyed by its path, followed by the project file when it exists.
      *
+     * A project file that exists but cannot be read fails the read, so its entries never drop silently.
+     *
      * @param string $filename
      * @param string $scope
      * @return array<string, string>
@@ -47,7 +51,7 @@ class FileResolver implements FileResolverInterface
             $files[(string)$path] = (string)$content;
         }
 
-        $projectFile = $this->projectFile($filename);
+        $projectFile = $scope === self::GLOBAL_SCOPE ? $this->projectFile($filename) : null;
 
         if ($projectFile !== null) {
             $files[$projectFile['path']] = $projectFile['content'];
@@ -61,22 +65,19 @@ class FileResolver implements FileResolverInterface
      *
      * @param string $filename
      * @return array{path: string, content: string}|null
+     * @throws \Magento\Framework\Exception\FileSystemException When the file exists but cannot be read
      */
     private function projectFile(string $filename): ?array
     {
         $configDirectory = $this->filesystem->getDirectoryRead(DirectoryList::CONFIG);
 
-        try {
-            if (!$configDirectory->isFile($filename)) {
-                return null;
-            }
-
-            return [
-                'path' => $configDirectory->getAbsolutePath($filename),
-                'content' => $configDirectory->readFile($filename),
-            ];
-        } catch (FileSystemException $e) {
+        if (!$configDirectory->isFile($filename)) {
             return null;
         }
+
+        return [
+            'path' => $configDirectory->getAbsolutePath($filename),
+            'content' => $configDirectory->readFile($filename),
+        ];
     }
 }

@@ -17,6 +17,9 @@ use Magento\Framework\Config\FileResolverInterface;
 use Magento\Framework\Config\Reader\Filesystem as FilesystemReader;
 use Magento\Framework\Config\SchemaLocatorInterface;
 use Magento\Framework\Config\ValidationStateInterface;
+use Magento\Framework\Exception\FileSystemException;
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Phrase;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Directory\ReadInterface;
 use PHPUnit\Framework\TestCase;
@@ -63,25 +66,24 @@ XML;
         $this->assertSame(self::PROJECT_XML, $files[self::PROJECT_FILE]);
     }
 
+    public function testLeavesOtherScopesToTheModuleFiles(): void
+    {
+        $this->assertSame(
+            [self::MODULE_FILE => self::MODULE_XML],
+            $this->resolver(self::PROJECT_XML)->get('documentation.xml', 'adminhtml')
+        );
+    }
+
+    public function testFailsWhenTheProjectFileExistsButCannotBeRead(): void
+    {
+        $this->expectException(FileSystemException::class);
+
+        $this->resolver(self::PROJECT_XML, readFails: true)->get('documentation.xml', 'global');
+    }
+
     public function testProjectEntryMergesWithModuleEntryOfTheSameName(): void
     {
-        $validationState = $this->createMock(ValidationStateInterface::class);
-        $validationState->method('isValidationRequired')->willReturn(false);
-
-        $reader = new FilesystemReader(
-            $this->resolver(self::PROJECT_XML),
-            new Converter(),
-            $this->createMock(SchemaLocatorInterface::class),
-            $validationState,
-            'documentation.xml',
-            [
-                '/config/module' => 'name',
-                '/config/module/documentation' => 'name',
-                '/config/module/changelog' => 'path',
-            ]
-        );
-
-        $modules = $reader->read();
+        $modules = $this->reader(self::PROJECT_XML, validate: true)->read();
 
         $this->assertSame('Module X', $modules['Vendor_X']['title']);
         $this->assertSame(
@@ -93,11 +95,54 @@ XML;
         $this->assertSame('Vendor_X::guide', $modules['ProjectGuide']['sections'][0]['acl']);
     }
 
+    public function testRejectsAnInvalidProjectFileNamingIt(): void
+    {
+        $invalid = '<?xml version="1.0"?><config><module name="ProjectGuide">'
+            . '<documentation name="Guide"/></module></config>';
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage(self::PROJECT_FILE);
+
+        $this->reader($invalid, validate: true)->read();
+    }
+
+    /**
+     * A config reader wired as etc/di.xml wires it, validating against the module's own schema.
+     *
+     * @param string $projectXml
+     * @param bool $validate
+     * @return FilesystemReader
+     */
+    private function reader(string $projectXml, bool $validate): FilesystemReader
+    {
+        $schema = dirname(__DIR__, 4) . '/etc/documentation.xsd';
+        $schemaLocator = $this->createMock(SchemaLocatorInterface::class);
+        $schemaLocator->method('getSchema')->willReturn($schema);
+        $schemaLocator->method('getPerFileSchema')->willReturn($schema);
+
+        $validationState = $this->createMock(ValidationStateInterface::class);
+        $validationState->method('isValidationRequired')->willReturn($validate);
+
+        return new FilesystemReader(
+            $this->resolver($projectXml),
+            new Converter(),
+            $schemaLocator,
+            $validationState,
+            'documentation.xml',
+            [
+                '/config/module' => 'name',
+                '/config/module/documentation' => 'name',
+                '/config/module/changelog' => 'path',
+            ]
+        );
+    }
+
     /**
      * @param string|null $projectXml The project file's content, or null when it does not exist
+     * @param bool $readFails Whether reading the existing project file throws
      * @return FileResolver
      */
-    private function resolver(?string $projectXml): FileResolver
+    private function resolver(?string $projectXml, bool $readFails = false): FileResolver
     {
         $moduleResolver = $this->createMock(FileResolverInterface::class);
         $moduleResolver->method('get')->willReturn([self::MODULE_FILE => self::MODULE_XML]);
@@ -105,7 +150,11 @@ XML;
         $configDirectory = $this->createMock(ReadInterface::class);
         $configDirectory->method('isFile')->with('documentation.xml')->willReturn($projectXml !== null);
         $configDirectory->method('getAbsolutePath')->with('documentation.xml')->willReturn(self::PROJECT_FILE);
-        $configDirectory->method('readFile')->with('documentation.xml')->willReturn((string)$projectXml);
+        if ($readFails) {
+            $configDirectory->method('readFile')->willThrowException(new FileSystemException(new Phrase('denied')));
+        } else {
+            $configDirectory->method('readFile')->with('documentation.xml')->willReturn((string)$projectXml);
+        }
 
         $filesystem = $this->createMock(Filesystem::class);
         $filesystem->method('getDirectoryRead')->with(DirectoryList::CONFIG)->willReturn($configDirectory);

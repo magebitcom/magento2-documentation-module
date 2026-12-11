@@ -53,7 +53,7 @@ class Resolver implements PathResolverInterface
             return null;
         }
 
-        $modulePath = $this->moduleDirectory($targetModule);
+        $modulePath = $this->moduleDirectory($targetModule, str_contains($configuredPath, '::'));
         if ($modulePath === null) {
             return null;
         }
@@ -101,7 +101,7 @@ class Resolver implements PathResolverInterface
             return null;
         }
 
-        $modulePath = $this->moduleDirectory($targetModule);
+        $modulePath = $this->moduleDirectory($targetModule, str_contains($configuredPath, '::'));
         if ($modulePath === null) {
             return null;
         }
@@ -147,14 +147,15 @@ class Resolver implements PathResolverInterface
     }
 
     /**
-     * Look up where a module lives on disk, or the project's docs folder for the docs prefix.
+     * Look up where a module lives on disk, or the project's docs folder for an explicit docs prefix.
      *
      * @param string $moduleName
+     * @param bool $explicitPrefix Whether the module came from a "Name::" prefix rather than the declaring module
      * @return string|null
      */
-    private function moduleDirectory(string $moduleName): ?string
+    private function moduleDirectory(string $moduleName, bool $explicitPrefix): ?string
     {
-        if ($moduleName === self::PROJECT_DOCS) {
+        if ($explicitPrefix && $moduleName === self::PROJECT_DOCS) {
             return rtrim($this->directoryList->getRoot(), DIRECTORY_SEPARATOR)
                 . DIRECTORY_SEPARATOR . self::PROJECT_DOCS;
         }

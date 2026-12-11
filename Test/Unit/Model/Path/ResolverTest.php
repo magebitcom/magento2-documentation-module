@@ -254,4 +254,14 @@ class ResolverTest extends TestCase
             $this->resolver->resolveSectionRoot('UserGuide', 'Vendor_B::Docs')
         );
     }
+
+    public function testADeclaringModuleNamedLikeThePrefixStillResolvesThroughTheRegistrar(): void
+    {
+        mkdir($this->root . '/docs/Docs', 0777, true);
+
+        $this->assertSame(
+            $this->root . '/docs/Docs',
+            $this->resolver->resolveSectionRoot('docs', 'Docs')
+        );
+    }
 }
