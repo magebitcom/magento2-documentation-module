@@ -1,7 +1,11 @@
 name: Release
 
-# Releases are cut by hand from the Actions tab. Nothing here runs on a push.
+# Every merge to master releases the module when its commits are worth a release
+# (README, Releasing). A run by hand from the Actions tab can force the part of
+# the version to raise, or only report what would be released.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
     inputs:
       bump:
@@ -26,10 +30,14 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    # The release commit lands on master too. Releasing again from it would find
+    # nothing new, so skip the run instead of failing it.
+    if: github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore(release)')
     env:
       # `--bump` on its own lets git-cliff pick the part to raise from the commit
       # types. With a choice other than auto it is forced instead.
-      BUMP_ARG: ${{ inputs.bump == 'auto' && '--bump' || format('--bump {0}', inputs.bump) }}
+      # A merge has no inputs, so it always reads the part from the commits.
+      BUMP_ARG: ${{ (inputs.bump == '' || inputs.bump == 'auto') && '--bump' || format('--bump {0}', inputs.bump) }}
     steps:
       # workflow_dispatch offers every branch, and a release built from anything
       # other than master would tag the wrong commits.
@@ -64,7 +72,9 @@ jobs:
 
       # git-cliff reports the version it just wrote. When there is nothing worth
       # releasing it hands back the tag that already exists, which is the signal
-      # to stop before anything is committed.
+      # to stop before anything is committed. A merge with only housekeeping
+      # commits (ci, chore, build, test, style) ends there without an error; a run
+      # by hand fails, since someone asked for a release.
       - name: Check there is something to release
         id: version
         env:
@@ -80,6 +90,11 @@ jobs:
 
           latest="$(git describe --tags --abbrev=0 2>/dev/null || true)"
           if [ -n "${latest}" ] && [ "${latest#v}" = "${version}" ]; then
+            if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+              echo "::notice::Nothing to release. No commit since ${latest} raises the version."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "::error::Nothing to release. No commit since ${latest} raises the version."
             exit 1
           fi
@@ -92,6 +107,7 @@ jobs:
       # GitHub release body. `--latest` is the wrong flag here: it means the tag
       # that already exists, not the one about to be created.
       - name: Write the release notes
+        if: ${{ steps.version.outputs.skip != 'true' }}
         uses: orhun/git-cliff-action@v4
         with:
           version: v2.14.1
@@ -117,7 +133,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit the changelog and tag the release
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && steps.version.outputs.skip != 'true' }}
         env:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
@@ -135,7 +151,7 @@ jobs:
           fi
 
       - name: Publish the GitHub release
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && steps.version.outputs.skip != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}

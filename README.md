@@ -324,6 +324,26 @@ where it can also be switched off.
 <img width="2541" height="1226" alt="Screenshot2" src="https://github.com/user-attachments/assets/f31faa58-368a-4591-b0c5-fc86292f7a6c" />
 <img width="2541" height="1226" alt="Screenshot3" src="https://github.com/user-attachments/assets/7e0d369d-aaf3-48cb-ab20-9198e339478d" />
 
+## Releasing
+
+A merge to `master` releases the module. The [Release workflow](.github/workflows/release.yml)
+reads the conventional commit messages since the last tag, raises the version, writes
+`CHANGELOG.md`, tags the release and publishes it on GitHub.
+
+- `feat` raises the minor version, and a breaking change (`feat!:` or a `BREAKING CHANGE` footer)
+  the major one.
+- `fix`, `perf`, `refactor` and `docs` raise the patch version.
+- `ci`, `chore`, `build`, `test` and `style` make no release on their own.
+
+Do not edit `CHANGELOG.md` or a version number by hand: the workflow writes them.
+
+To force the part of the version to raise, or to see what would be released without releasing
+it, run the workflow by hand from the Actions tab on `master` and pick `bump` or `dry_run`.
+
+`master` takes changes only through pull requests, so the workflow pushes the release commit with
+a deploy key. Add a key with write access as the `RELEASE_DEPLOY_KEY` secret; a repository without
+that rule can leave the secret unset.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
