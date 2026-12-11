@@ -102,6 +102,34 @@ Give the parent module's name and your section joins its group. Nothing has to c
 Two sections declared with the same `name` under the same module are one section: the later
 declaration wins.
 
+## Docs kept in the project
+
+A project can show Markdown it keeps in its own repository, with no module of its own. Put the folder
+under `docs/` in the Magento root, and map it in `app/etc/documentation.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magebit_Documentation:etc/documentation.xsd">
+    <module name="ProjectGuide" title="Project Guide" sortOrder="10">
+        <documentation name="Guide" path="docs::guide" sortOrder="10"/>
+    </module>
+</config>
+```
+
+- `docs::<folder>` resolves to `<Magento root>/docs/<folder>`, whichever `<module>` declares it. A
+  path that leaves that folder, such as `docs::../app/etc`, is refused.
+- The project file is read after every module's `documentation.xml`, with the same schema. A
+  `<module>` here with the name of a real module adds its sections to that module's heading, as
+  above. Any other name is a heading of its own.
+- `acl` works as for a module's section. Declare the resource in a module's `etc/acl.xml`, because
+  `app/etc` holds no ACL file.
+- The folder and `app/etc/documentation.xml` must be in the tree you deploy. A mapped folder that is
+  missing is dropped from the menu, and `magebit:documentation:validate` names it.
+- After changing the file, run `bin/magento cache:clean config`.
+- `bin/magento magebit:documentation:list --paths` shows the folder each section resolves to and
+  every page in it, so you can check the viewer shows the pages you expect.
+
 ## Restricting a section
 
 Name an ACL resource and the section disappears for admins who do not hold it — from the sidebar,

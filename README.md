@@ -110,6 +110,12 @@ A section whose path does not resolve is dropped from the tree without an error,
 Markdown is dropped too; validate passes on that one, so check `magebit:documentation:list` — a
 section missing from that table has an empty folder.
 
+### Docs kept in the project
+
+A project can show Markdown kept in its own repository, with no module: `docs::guide` points at
+`<Magento root>/docs/guide`, and the mapping goes in `app/etc/documentation.xml`, read after every
+module's file. See [Docs kept in the project](Docs/2-registering-documentation.md#docs-kept-in-the-project).
+
 ### Adding sections to another module's group
 
 A satellite module can file its own pages under the parent's heading by declaring the parent's name:
@@ -270,6 +276,8 @@ Prints every registered section with its module, title, resolved absolute path a
 reads the tree unfiltered, because the command line has no admin session and an ACL-filtered tree
 would come back empty. A section that does not resolve is already gone from that tree, so it will not
 be listed — which is what the second command is for.
+
+Add `--paths` to list, after the table, each section's folder and the path of every page in it.
 
 ```bash
 bin/magento magebit:documentation:validate
