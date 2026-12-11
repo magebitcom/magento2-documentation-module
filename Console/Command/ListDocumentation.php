@@ -11,12 +11,14 @@ declare(strict_types=1);
 namespace Magebit\Documentation\Console\Command;
 
 use Magebit\Documentation\Api\Data\CategoryInterface;
+use Magebit\Documentation\Api\Data\ModuleDocsInterface;
 use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\Tree\Builder;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -26,6 +28,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 class ListDocumentation extends Command
 {
     private const NAME = 'magebit:documentation:list';
+
+    private const OPTION_PATHS = 'paths';
 
     /**
      * @param Builder $builder
@@ -46,7 +50,13 @@ class ListDocumentation extends Command
     protected function configure(): void
     {
         $this->setName(self::NAME)
-            ->setDescription('List every registered documentation section and where it resolves to.');
+            ->setDescription('List every registered documentation section and where it resolves to.')
+            ->addOption(
+                self::OPTION_PATHS,
+                null,
+                InputOption::VALUE_NONE,
+                'After the table, list each section\'s folder and the path of every page in it.'
+            );
 
         parent::configure();
     }
@@ -81,7 +91,57 @@ class ListDocumentation extends Command
 
         $table->render();
 
+        if ($input->getOption(self::OPTION_PATHS)) {
+            $this->writePaths($tree, $output);
+        }
+
         return Command::SUCCESS;
+    }
+
+    /**
+     * Print each section's resolved folder and its page paths, one per line, sorted by path.
+     *
+     * @param array<string,ModuleDocsInterface> $tree
+     * @param OutputInterface $output
+     * @return void
+     */
+    private function writePaths(array $tree, OutputInterface $output): void
+    {
+        foreach ($tree as $module) {
+            foreach ($module->getSections() as $section) {
+                $output->writeln('');
+                $output->writeln($module->getModuleName() . ' / ' . $section->getName());
+                $output->writeln('  root: ' . $this->resolvedPath($module->getModuleName(), $section));
+
+                $pages = $this->pagePaths($section->getRoot());
+                sort($pages, SORT_STRING);
+
+                foreach ($pages as $page) {
+                    $output->writeln('  page: ' . $page);
+                }
+            }
+        }
+    }
+
+    /**
+     * The path of every page of a category and of everything below it, relative to the section root.
+     *
+     * @param CategoryInterface $category
+     * @return list<string>
+     */
+    private function pagePaths(CategoryInterface $category): array
+    {
+        $paths = [];
+
+        foreach ($category->getPages() as $page) {
+            $paths[] = $page->getRelativePath();
+        }
+
+        foreach ($category->getCategories() as $child) {
+            $paths = [...$paths, ...$this->pagePaths($child)];
+        }
+
+        return $paths;
     }
 
     /**
