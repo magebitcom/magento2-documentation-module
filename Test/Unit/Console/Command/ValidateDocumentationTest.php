@@ -14,6 +14,10 @@ use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Console\Command\ValidateDocumentation;
 use Magebit\Documentation\Model\Config\Converter;
 use Magebit\Documentation\Model\Config\Data as ConfigData;
+use Magebit\Documentation\Model\Path\Resolver;
+use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Component\ComponentRegistrarInterface;
+use Magento\Framework\Filesystem\Driver\File;
 use Magento\Framework\Acl\AclResource\ProviderInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -208,6 +212,31 @@ class ValidateDocumentationTest extends TestCase
         $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
     }
 
+    public function testNamesAProjectSectionWhoseFolderIsMissing(): void
+    {
+        [$resolver, $root] = $this->projectResolver();
+
+        try {
+            $tester = $this->runCommand(
+                ['ProjectGuide' => $this->moduleConfig([
+                    $this->sectionConfig('Guide', 'docs::manuals'),
+                    $this->sectionConfig('Old', 'docs::missing'),
+                ])],
+                $resolver
+            );
+        } finally {
+            // phpcs:ignore Magento2.Security.InsecureFunction
+            exec('rm -rf ' . escapeshellarg($root));
+        }
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+        $this->assertStringContainsString(
+            'ProjectGuide / Old: path "docs::missing" does not resolve.',
+            $tester->getDisplay()
+        );
+        $this->assertStringNotContainsString('ProjectGuide / Guide', $tester->getDisplay());
+    }
+
     /**
      * Run the command over one configuration and return the tester holding its output.
      *
@@ -270,5 +299,21 @@ class ValidateDocumentationTest extends TestCase
     private function changelogConfig(string $name, string $path): array
     {
         return ['name' => $name, 'path' => $path, 'acl' => null, 'sortOrder' => 1000, 'isChangelog' => true];
+    }
+
+    /**
+     * A real resolver whose Magento root holds docs/manuals and no module.
+     *
+     * @return array{Resolver, string} The resolver and the temporary root to remove afterwards
+     */
+    private function projectResolver(): array
+    {
+        $root = (string)realpath(sys_get_temp_dir()) . '/magedoc-' . uniqid('', true);
+        mkdir($root . '/docs/manuals', 0777, true);
+
+        $directoryList = $this->createMock(DirectoryList::class);
+        $directoryList->method('getRoot')->willReturn($root);
+
+        return [new Resolver($this->createMock(ComponentRegistrarInterface::class), new File(), $directoryList), $root];
     }
 }

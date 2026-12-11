@@ -18,6 +18,10 @@ use Magebit\Documentation\Model\Config\Data as ConfigData;
 use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\Page;
 use Magebit\Documentation\Model\Tree\Builder;
+use Magebit\Documentation\Model\Path\Resolver;
+use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Component\ComponentRegistrarInterface;
+use Magento\Framework\Filesystem\Driver\File;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -178,6 +182,32 @@ class BuilderTest extends TestCase
         $this->assertSame([], $tree);
     }
 
+    public function testDropsAProjectSectionWhoseFolderIsMissingAndKeepsTheOthers(): void
+    {
+        [$resolver, $root] = $this->projectResolver();
+        $scanner = $this->createMock(DirectoryScannerInterface::class);
+        $scanner->method('scan')->willReturn(new Category('', 100, [new Page('a.md', 'a.md', 'A', 1, false)], []));
+
+        try {
+            $tree = $this->builder(
+                ['ProjectGuide' => $this->moduleConfig('Project Guide', 10, [
+                    $this->sectionConfig('Guide', 'docs::manuals', 10),
+                    $this->sectionConfig('Old', 'docs::missing', 20),
+                ])],
+                $resolver,
+                $scanner
+            )->build();
+        } finally {
+            // phpcs:ignore Magento2.Security.InsecureFunction
+            exec('rm -rf ' . escapeshellarg($root));
+        }
+
+        $this->assertSame(['Guide'], array_map(
+            static fn ($section): string => $section->getName(),
+            $tree['ProjectGuide']->getSections()
+        ));
+    }
+
     /**
      * @param array<string, DocModule> $config
      * @param bool $resolves
@@ -274,5 +304,21 @@ class BuilderTest extends TestCase
         $scanner->method('scan')->willReturn(new Category('', 100, [new Page('a.md', 'a.md', 'A', 1, false)], []));
 
         return $scanner;
+    }
+
+    /**
+     * A real resolver whose Magento root holds docs/manuals and no module.
+     *
+     * @return array{Resolver, string} The resolver and the temporary root to remove afterwards
+     */
+    private function projectResolver(): array
+    {
+        $root = (string)realpath(sys_get_temp_dir()) . '/magedoc-' . uniqid('', true);
+        mkdir($root . '/docs/manuals', 0777, true);
+
+        $directoryList = $this->createMock(DirectoryList::class);
+        $directoryList->method('getRoot')->willReturn($root);
+
+        return [new Resolver($this->createMock(ComponentRegistrarInterface::class), new File(), $directoryList), $root];
     }
 }
