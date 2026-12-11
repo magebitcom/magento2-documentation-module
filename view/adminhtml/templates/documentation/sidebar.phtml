@@ -162,6 +162,13 @@ $renderCategory = function (
                         $sectionId = $moduleName . '|' . $sectionName;
                         $sectionExpanded = $holdsCurrent($section->getRoot(), $moduleName, $sectionName);
                         ?>
+                        <?php if ($section->isChangelog()): ?>
+                            <?php /* One file, one page: a link in the section's place, not a toggle around it. */ ?>
+                            <div class="doc-node _single">
+                                <?php $renderCategory($section->getRoot(), $moduleName, $sectionName, $sectionId); ?>
+                            </div>
+                            <?php continue; ?>
+                        <?php endif; ?>
                         <div class="doc-node">
                             <button type="button"
                                     class="doc-node-toggle _section"

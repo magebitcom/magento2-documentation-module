@@ -89,7 +89,8 @@ class Content implements ArgumentInterface
         $crumbs = [$module->getTitle(), $section->getName()];
         $page = $this->pageAt($section, $current['path']);
 
-        if ($page !== null) {
+        // A one-file section's only page carries the section's name, so it would say it twice.
+        if ($page !== null && !$section->isChangelog()) {
             $crumbs[] = $page->getTitle();
         }
 

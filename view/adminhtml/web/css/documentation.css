@@ -237,6 +237,10 @@
     background: var(--doc-surface-muted);
 }
 
+.doc-node._single .doc-page-link {
+    padding-left: 17px;
+}
+
 .doc-page-link._active {
     font-weight: 600;
     background: var(--doc-active-bg);

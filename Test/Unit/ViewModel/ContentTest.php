@@ -96,6 +96,33 @@ class ContentTest extends TestCase
         );
     }
 
+    public function testBreadcrumbOfAOneFileSectionDoesNotRepeatTheSection(): void
+    {
+        $page = new Page('README.md', 'README.md', 'Overview', 100, true);
+        $section = new Section(
+            'Overview',
+            'docs::manuals/README.md',
+            null,
+            10,
+            new Category('', 100, [$page], []),
+            true
+        );
+        $module = new ModuleDocs('UserManual', 'User Manual', null, 10, [$section]);
+        $tree = $this->createMock(DocumentationTreeInterface::class);
+        $tree->method('get')->willReturn(['UserManual' => $module]);
+        $tree->method('getSection')->willReturn($section);
+
+        $content = $this->content(
+            ['module' => 'UserManual', 'section' => 'Overview', 'path' => 'README.md'],
+            null,
+            null,
+            null,
+            $tree
+        );
+
+        $this->assertSame(['User Manual', 'Overview'], $content->getBreadcrumb());
+    }
+
     public function testBreadcrumbStopsAtTheSectionWhenThePageIsUnknown(): void
     {
         $content = $this->content(['module' => 'Vendor_A', 'section' => 'Guide', 'path' => 'ghost.md']);

@@ -40,14 +40,14 @@ One folder of Markdown pages, or one Markdown file.
 | Attribute | Required | Description |
 |-----------|----------|-------------|
 | `name` | yes | Section label in the sidebar. |
-| `path` | yes | Folder holding the Markdown files, or one file ending in `.md`. A file becomes a section holding that one page, labelled with the section's `name`, served the way a `<changelog>` is: its images do not load. |
+| `path` | yes | Folder holding the Markdown files, or one file ending in `.md`. A file becomes a section holding that one page, labelled with the section's `name` and shown in the sidebar as a single link, served the way a `<changelog>` is: its images do not load. |
 | `acl` | no | ACL resource an admin must hold to see this section. |
 | `sortOrder` | no | Position among the module's sections, lower first. Default `100`. |
 
 ## The `<changelog>` element
 
 Points at a single Markdown **file** instead of a folder, so the `CHANGELOG.md` already sitting in
-your module root can be shown without moving or copying it.
+your module root can be shown without moving or copying it. The sidebar shows it as a single link.
 
 ```xml
 <module name="Vendor_Module" title="My Module">
