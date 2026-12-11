@@ -92,6 +92,29 @@ class ConverterTest extends TestCase
         );
     }
 
+    public function testADocumentationPathNamingAMarkdownFileBecomesAOneFileSection(): void
+    {
+        $result = $this->converter->convert($this->dom(
+            '<module name="Vendor_A">'
+            . '<documentation name="Overview" path="docs::manuals/README.md" sortOrder="10"/>'
+            . '<documentation name="Upper" path="Docs/Start.MD"/>'
+            . '<documentation name="Folder" path="Docs/notes.md.d"/>'
+            . '</module>'
+        ));
+
+        $this->assertSame(
+            [
+                ['name' => 'Overview', 'path' => 'docs::manuals/README.md', 'acl' => null, 'sortOrder' => 10,
+                    'isChangelog' => true],
+                ['name' => 'Upper', 'path' => 'Docs/Start.MD', 'acl' => null, 'sortOrder' => 100,
+                    'isChangelog' => true],
+                ['name' => 'Folder', 'path' => 'Docs/notes.md.d', 'acl' => null, 'sortOrder' => 100,
+                    'isChangelog' => false],
+            ],
+            $result['Vendor_A']['sections']
+        );
+    }
+
     public function testMergesRepeatedModuleDeclarations(): void
     {
         $result = $this->converter->convert($this->dom(

@@ -237,6 +237,29 @@ class ValidateDocumentationTest extends TestCase
         $this->assertStringNotContainsString('ProjectGuide / Guide', $tester->getDisplay());
     }
 
+    public function testChecksAProjectOneFileSectionAsAFile(): void
+    {
+        [$resolver, $root] = $this->projectResolver();
+        file_put_contents($root . '/docs/manuals/README.md', "# Overview\n");
+
+        try {
+            $tester = $this->runCommand(
+                ['UserManual' => $this->moduleConfig([
+                    $this->changelogConfig('Overview', 'docs::manuals/README.md'),
+                    $this->changelogConfig('Gone', 'docs::manuals/GONE.md'),
+                ])],
+                $resolver
+            );
+        } finally {
+            // phpcs:ignore Magento2.Security.InsecureFunction
+            exec('rm -rf ' . escapeshellarg($root));
+        }
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+        $this->assertStringContainsString('UserManual / Gone', $tester->getDisplay());
+        $this->assertStringNotContainsString('UserManual / Overview', $tester->getDisplay());
+    }
+
     /**
      * Run the command over one configuration and return the tester holding its output.
      *

@@ -35,12 +35,12 @@ Groups sections under one heading in the sidebar.
 
 ## The `<documentation>` element
 
-One folder of Markdown pages.
+One folder of Markdown pages, or one Markdown file.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
 | `name` | yes | Section label in the sidebar. |
-| `path` | yes | Folder holding the Markdown files. |
+| `path` | yes | Folder holding the Markdown files, or one file ending in `.md`. A file becomes a section holding that one page, labelled with the section's `name`, served the way a `<changelog>` is: its images do not load. |
 | `acl` | no | ACL resource an admin must hold to see this section. |
 | `sortOrder` | no | Position among the module's sections, lower first. Default `100`. |
 
@@ -126,7 +126,19 @@ under `docs/` in the Magento root, and map it in `app/etc/documentation.xml`:
   `app/etc` holds no ACL file.
 - The folder and `app/etc/documentation.xml` must be in the tree you deploy. A mapped folder that is
   missing is dropped from the menu, and `magebit:documentation:validate` names it.
-- After changing the file, run `bin/magento cache:clean config`.
+- Each folder can be a section of its own, so its sub-folders become the second menu level, and a
+  file can be one too:
+
+  ```xml
+  <module name="UserManual" title="User Manual" sortOrder="10">
+      <documentation name="Overview" path="docs::manuals/README.md" sortOrder="10"/>
+      <documentation name="Orders and returns" path="docs::manuals/orders" sortOrder="20"/>
+  </module>
+  ```
+
+  A relative link from one of these sections to a page of another opens it there.
+- After changing the file, or adding, removing or renaming a page, run
+  `bin/magento cache:clean config magebit_documentation`.
 - `bin/magento magebit:documentation:list --paths` shows the folder each section resolves to and
   every page in it, so you can check the viewer shows the pages you expect.
 

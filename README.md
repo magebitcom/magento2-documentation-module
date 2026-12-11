@@ -114,7 +114,9 @@ section missing from that table has an empty folder.
 
 A project can show Markdown kept in its own repository, with no module: `docs::guide` points at
 `<Magento root>/docs/guide`, and the mapping goes in `app/etc/documentation.xml`, read after every
-module's file. See [Docs kept in the project](Docs/2-registering-documentation.md#docs-kept-in-the-project).
+module's file. A `<documentation>` path may also name one `.md` file, shown as a one-page section,
+and a relative link to a page of another section opens it there. See
+[Docs kept in the project](Docs/2-registering-documentation.md#docs-kept-in-the-project).
 
 ### Adding sections to another module's group
 

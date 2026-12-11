@@ -91,6 +91,25 @@ class ListDocumentationTest extends TestCase
         );
     }
 
+    public function testListsAOneFileSectionAsItsFileWithThePathsOption(): void
+    {
+        $resolver = $this->createMock(PathResolverInterface::class);
+        $resolver->method('resolveChangelogFile')
+            ->willReturn(['path' => '/abs/docs/manuals/README.md', 'fileName' => 'README.md']);
+        $root = new Category('', 100, [new Page('README.md', 'README.md', 'Overview', 100, true)], []);
+
+        $tester = $this->runCommand(
+            ['Vendor_A' => $this->moduleDocs([$this->section('Overview', 'docs::manuals/README.md', $root, true)])],
+            $resolver,
+            ['--paths' => true]
+        );
+
+        $this->assertStringContainsString(
+            "Vendor_A / Overview\n  root: /abs/docs/manuals/README.md\n  page: README.md\n",
+            $tester->getDisplay(true)
+        );
+    }
+
     public function testPrintsOnlyTheTableWithoutThePathsOption(): void
     {
         $tree = ['Vendor_A' => $this->moduleDocs([$this->section('Guide', 'Docs', $this->root())])];

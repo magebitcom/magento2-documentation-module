@@ -23,9 +23,12 @@ class LinkRewriter
 
     /**
      * @param UrlBuilder $urlBuilder
+     * @param PageLocator $pageLocator
      */
-    public function __construct(private readonly UrlBuilder $urlBuilder)
-    {
+    public function __construct(
+        private readonly UrlBuilder $urlBuilder,
+        private readonly PageLocator $pageLocator
+    ) {
     }
 
     /**
@@ -62,11 +65,17 @@ class LinkRewriter
                 continue;
             }
 
-            if (str_ends_with(strtolower($path), '.md')) {
-                $node->setUrl(
-                    $this->urlBuilder->page($context['module'], $context['section'], $resolved) . $fragment
-                );
+            if (!str_ends_with(strtolower($path), '.md')) {
+                continue;
             }
+
+            $owner = $this->pageLocator->locate($context['module'], $context['section'], $context['path'], $path);
+            if ($owner !== null) {
+                $node->setUrl($this->urlBuilder->page($owner['module'], $owner['section'], $owner['path']) . $fragment);
+                continue;
+            }
+
+            $node->setUrl($this->urlBuilder->page($context['module'], $context['section'], $resolved) . $fragment);
         }
     }
 

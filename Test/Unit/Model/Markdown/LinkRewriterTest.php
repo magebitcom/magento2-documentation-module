@@ -12,6 +12,7 @@ namespace Magebit\Documentation\Test\Unit\Model\Markdown;
 
 use Magebit\Documentation\Model\Markdown\EnvironmentBuilder;
 use Magebit\Documentation\Model\Markdown\LinkRewriter;
+use Magebit\Documentation\Model\Markdown\PageLocator;
 use Magebit\Documentation\Model\Markdown\Renderer;
 use Magebit\Documentation\Model\Markdown\UrlBuilder;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
@@ -37,9 +38,35 @@ class LinkRewriterTest extends TestCase
 
         $this->renderer = new Renderer(
             new EnvironmentBuilder(['gfm' => new GithubFlavoredMarkdownExtension()], []),
-            new LinkRewriter($urlBuilder),
+            new LinkRewriter($urlBuilder, $this->createMock(PageLocator::class)),
             $this->createMock(LoggerInterface::class)
         );
+    }
+
+    public function testOpensALinkToAnotherSectionInThatSection(): void
+    {
+        $urlBuilder = $this->createMock(UrlBuilder::class);
+        $urlBuilder->method('page')->willReturnCallback(
+            static fn (string $m, string $s, string $p): string => "/admin/doc/{$m}/{$s}/{$p}"
+        );
+        $locator = $this->createMock(PageLocator::class);
+        $locator->expects($this->once())
+            ->method('locate')
+            ->with('Vendor_A', 'Guide', 'advanced/page.md', '../../privacy/cookies.md')
+            ->willReturn(['module' => 'UserManual', 'section' => 'Privacy', 'path' => 'cookies.md']);
+        $renderer = new Renderer(
+            new EnvironmentBuilder(['gfm' => new GithubFlavoredMarkdownExtension()], []),
+            new LinkRewriter($urlBuilder, $locator),
+            $this->createMock(LoggerInterface::class)
+        );
+
+        $html = $renderer->render('[x](../../privacy/cookies.md?a=1#consent)', [
+            'module' => 'Vendor_A',
+            'section' => 'Guide',
+            'path' => 'advanced/page.md',
+        ]);
+
+        $this->assertStringContainsString('href="/admin/doc/UserManual/Privacy/cookies.md#consent"', $html);
     }
 
     public function testDoesNotDoubleEscapeQueryStrings(): void
@@ -99,7 +126,7 @@ class LinkRewriterTest extends TestCase
         $urlBuilder->method('page')->willReturn('/admin/doc?module=Vendor_A&section=Guide&path=other.md');
         $renderer = new Renderer(
             new EnvironmentBuilder(['gfm' => new GithubFlavoredMarkdownExtension()], []),
-            new LinkRewriter($urlBuilder),
+            new LinkRewriter($urlBuilder, $this->createMock(PageLocator::class)),
             $this->createMock(LoggerInterface::class)
         );
 
@@ -239,7 +266,7 @@ class LinkRewriterTest extends TestCase
 
         return new Renderer(
             new EnvironmentBuilder(['gfm' => new GithubFlavoredMarkdownExtension()], []),
-            new LinkRewriter($urlBuilder),
+            new LinkRewriter($urlBuilder, $this->createMock(PageLocator::class)),
             $this->createMock(LoggerInterface::class)
         );
     }

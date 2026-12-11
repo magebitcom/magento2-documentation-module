@@ -128,6 +128,14 @@ A relative link that ends in `.md` is rewritten to point at that page inside the
 See [registering documentation](2-registering-documentation.md).
 ```
 
+A link may leave the page's own section. When its target sits in another section the viewer shows,
+of any module, the link opens that page there; the section whose folder sits deepest wins. A target
+no section holds is treated as a page of the current section.
+
+```markdown
+See [cookie consent](../privacy/cookies.md#consent).
+```
+
 A relative link **without** an extension is left exactly as it is — `[see](configuration)` is not
 turned into `configuration.md`. Add the extension.
 
