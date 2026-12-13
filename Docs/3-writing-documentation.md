@@ -150,8 +150,18 @@ run and no `pub/media` copy to make.
 ![How it fits together](images/how-it-fits-together.svg)
 ```
 
-The path is resolved relative to the page, and the file has to stay **inside the section folder**. A
-path pointing above it with `..` is refused with a 404. Allowed types are `png`, `jpg`, `jpeg`, `gif`,
+For a folder section, use a path relative to the page and keep the image inside the section folder.
+
+For a section registered as one file, put its images beside the page in a folder named after it.
+Replace the final `.md` with `.images` and keep the same capitalisation. For example, a standalone
+`README.md` uses `README.images/`. A changelog named `CHANGELOG.md` uses `CHANGELOG.images/`.
+
+```markdown
+![Order flow](README.images/flow.png)
+```
+
+The section's permissions apply to its images. Paths outside the allowed folder return a 404.
+Allowed types are `png`, `jpg`, `jpeg`, `gif`,
 `svg` and `webp`, up to 8 MB each. An SVG is served under a strict content security policy, so keep it
 self-contained — anything it tries to pull in from elsewhere will not load.
 

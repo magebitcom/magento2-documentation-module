@@ -245,8 +245,8 @@ class ValidateDocumentationTest extends TestCase
         try {
             $tester = $this->runCommand(
                 ['UserManual' => $this->moduleConfig([
-                    $this->changelogConfig('Overview', 'docs::manuals/README.md'),
-                    $this->changelogConfig('Gone', 'docs::manuals/GONE.md'),
+                    $this->sectionConfig('Overview', 'docs::manuals/README.md'),
+                    $this->sectionConfig('Gone', 'docs::manuals/GONE.md'),
                 ])],
                 $resolver
             );

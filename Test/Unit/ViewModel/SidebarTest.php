@@ -44,6 +44,20 @@ class SidebarTest extends TestCase
         $this->assertFalse($sidebar->isActive('Vendor_A', 'Guide', 'intro.md'));
     }
 
+    public function testOnlySingleFilesOpenDirectlyEvenWhenAFolderHasOnePage(): void
+    {
+        $sidebar = new Sidebar(
+            $this->createStub(DocumentationTreeInterface::class),
+            $this->createStub(CurrentPage::class),
+            $this->createStub(UrlBuilder::class)
+        );
+        $root = new Category('', 100, [new Page('README.md', 'README.md', 'Overview', 100, true)], []);
+
+        $this->assertTrue($sidebar->isSingleFile(new Section('Overview', 'Docs/README.md', null, 10, $root, false)));
+        $this->assertTrue($sidebar->isSingleFile(new Section('Changes', 'CHANGELOG.md', null, 20, $root, true)));
+        $this->assertFalse($sidebar->isSingleFile(new Section('Guide', 'Docs', null, 30, $root, false)));
+    }
+
     public function testBuildsThePageUrlOfATreeEntry(): void
     {
         $this->assertSame(

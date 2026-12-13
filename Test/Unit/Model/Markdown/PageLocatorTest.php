@@ -49,7 +49,7 @@ class PageLocatorTest extends TestCase
         $resolver = new Resolver($this->createMock(ComponentRegistrarInterface::class), new File(), $directoryList);
 
         $sections = [
-            $this->section('Overview', 'docs::manuals/README.md', true),
+            $this->section('Overview', 'docs::manuals/README.md'),
             $this->section('Orders', 'docs::manuals/orders'),
             $this->section('Deep orders', 'docs::manuals/orders/deep'),
             $this->section('Privacy', 'docs::manuals/privacy'),
@@ -131,11 +131,10 @@ class PageLocatorTest extends TestCase
     /**
      * @param string $name
      * @param string $path
-     * @param bool $isFile
      * @return Section
      */
-    private function section(string $name, string $path, bool $isFile = false): Section
+    private function section(string $name, string $path): Section
     {
-        return new Section($name, $path, null, 100, new Category('', 100, [], []), $isFile);
+        return new Section($name, $path, null, 100, new Category('', 100, [], []), false);
     }
 }

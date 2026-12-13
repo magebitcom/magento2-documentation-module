@@ -148,8 +148,7 @@ class Converter implements ConverterInterface
             'path' => $path,
             'acl' => $this->optionalAttribute($node, 'acl'),
             'sortOrder' => (int) ($this->optionalAttribute($node, 'sortOrder') ?? self::DEFAULT_SORT_ORDER),
-            // A path to one Markdown file is served the way a changelog is: a section holding that one page.
-            'isChangelog' => strcasecmp(substr($path, -3), '.md') === 0,
+            'isChangelog' => false,
         ];
     }
 

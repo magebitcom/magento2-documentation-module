@@ -14,6 +14,7 @@ use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\DocumentationTreeInterface;
 use Magebit\Documentation\Api\PageRepositoryInterface;
 use Magebit\Documentation\Api\PathResolverInterface;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\Model\Scanner\FrontMatterReader;
 use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Filesystem\Driver\File as FileDriver;
@@ -101,7 +102,7 @@ class PageRepository implements PageRepositoryInterface
     /**
      * Turn a section and a request path into an absolute file path, or nothing when refused.
      *
-     * A changelog section holds one file named by configuration, so the request path is not used.
+     * A single-file section always serves its configured page, regardless of the request path.
      *
      * @param string $moduleName
      * @param SectionInterface $section
@@ -110,10 +111,11 @@ class PageRepository implements PageRepositoryInterface
      */
     private function resolve(string $moduleName, SectionInterface $section, string $relativePath): ?string
     {
-        if ($section->isChangelog()) {
-            $changelog = $this->pathResolver->resolveChangelogFile($moduleName, $section->getPath());
+        $path = new SectionPath($section);
+        if ($path->isSingleFile()) {
+            $file = $path->resolveSingleFile($this->pathResolver, $moduleName);
 
-            return $changelog === null ? null : $changelog['path'];
+            return $file === null ? null : $file['path'];
         }
 
         $sectionRoot = $this->pathResolver->resolveSectionRoot($moduleName, $section->getPath());

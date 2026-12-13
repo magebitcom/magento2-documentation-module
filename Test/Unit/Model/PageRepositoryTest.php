@@ -153,6 +153,19 @@ class PageRepositoryTest extends TestCase
         $this->assertNull($repository->getContent('Vendor_A', 'Guide', 'gone.md'));
     }
 
+    public function testSingleDocumentationSectionReadsOnlyItsRegisteredPage(): void
+    {
+        $this->logger->expects($this->never())->method('warning');
+        $section = new Section('Guide', 'Docs/intro.md', null, 10, new Category('', 100, [], []), false);
+        $resolver = $this->createMock(PathResolverInterface::class);
+        $resolver->expects($this->once())->method('resolveChangelogFile')
+            ->with('Vendor_A', 'Docs/intro.md')
+            ->willReturn(['path' => $this->sectionRoot . '/intro.md', 'fileName' => 'intro.md']);
+        $repository = $this->repository($this->treeWith($section), $resolver);
+
+        $this->assertSame(self::INTRO, $repository->getContent('Vendor_A', 'Guide', 'plain.md'));
+    }
+
     public function testReadsAChangelogThroughTheChangelogResolver(): void
     {
         $tree = $this->treeWith($this->section(true));

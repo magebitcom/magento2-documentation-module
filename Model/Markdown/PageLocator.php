@@ -13,6 +13,7 @@ namespace Magebit\Documentation\Model\Markdown;
 use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\DocumentationTreeInterface;
 use Magebit\Documentation\Api\PathResolverInterface;
+use Magebit\Documentation\Model\Path\SectionPath;
 
 /**
  * Finds the section that serves a relative link whose target lies outside the page's own section.
@@ -148,8 +149,9 @@ class PageLocator
      */
     private function resolve(string $moduleName, SectionInterface $section): ?array
     {
-        if ($section->isChangelog()) {
-            $file = $this->pathResolver->resolveChangelogFile($moduleName, $section->getPath());
+        $path = new SectionPath($section);
+        if ($path->isSingleFile()) {
+            $file = $path->resolveSingleFile($this->pathResolver, $moduleName);
 
             return $file === null ? null : ['file' => true, 'path' => $file['path']];
         }

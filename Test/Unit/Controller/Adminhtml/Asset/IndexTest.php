@@ -41,6 +41,7 @@ class IndexTest extends TestCase
 
         $resolver = $this->createMock(PathResolverInterface::class);
         $resolver->expects($this->never())->method('resolveSectionRoot');
+        $resolver->expects($this->never())->method('resolveChangelogFile');
         $resolver->expects($this->never())->method('resolveFile');
 
         $rendered = $this->render($this->controller(tree: $tree, resolver: $resolver)->execute());
@@ -170,6 +171,26 @@ class IndexTest extends TestCase
         )->execute();
 
         $this->assertSame('%2e%2e%2fsecret.png', $seen);
+    }
+
+    public function testServesAnImageOfASingleDocumentationPage(): void
+    {
+        $tree = $this->createMock(DocumentationTreeInterface::class);
+        $section = new Section('Guide', 'Docs/Start.md', null, 10, new Category('', 0, [], []), false);
+        $tree->expects($this->once())->method('getSection')->with('Vendor_A', 'Guide')->willReturn($section);
+        $resolver = $this->createMock(PathResolverInterface::class);
+        $resolver->expects($this->never())->method('resolveSectionRoot');
+        $resolver->method('resolveChangelogFile')
+            ->willReturn(['path' => self::SECTION_ROOT . '/Start.md', 'fileName' => 'Start.md']);
+        $resolver->expects($this->once())->method('resolveFile')
+            ->with(self::SECTION_ROOT . '/', 'Start.images/map.png', ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'])
+            ->willReturn(self::SECTION_ROOT . '/Start.images/map.png');
+
+        $params = ['module' => 'Vendor_A', 'section' => 'Guide', 'path' => 'Start.images/map.png'];
+        $rendered = $this->render($this->controller(tree: $tree, resolver: $resolver, params: $params)->execute());
+
+        $this->assertSame('image/png', $rendered['headers']['Content-Type'] ?? null);
+        $this->assertSame(self::BYTES, $rendered['body']);
     }
 
     public function testResolvesTheFileUnderTheRootTheResolverReturned(): void
@@ -322,7 +343,7 @@ class IndexTest extends TestCase
         $headers = [];
         $body = null;
 
-        $response = $this->createMock(HttpResponse::class);
+        $response = $this->createStub(HttpResponse::class);
         $response->method('setHttpResponseCode')->willReturnCallback(
             function ($value) use (&$code): void {
                 $code = (int)$value;
@@ -359,17 +380,17 @@ class IndexTest extends TestCase
         ?LoggerInterface $logger = null,
         ?array $params = null
     ): Index {
-        $request = $this->createMock(RequestInterface::class);
+        $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturnCallback(
             function ($key, $default = null) use ($params) {
                 return ($params ?? self::DEFAULT_PARAMS)[$key] ?? $default;
             }
         );
 
-        $context = $this->createMock(Context::class);
+        $context = $this->createStub(Context::class);
         $context->method('getRequest')->willReturn($request);
 
-        $rawFactory = $this->createMock(RawFactory::class);
+        $rawFactory = $this->createStub(RawFactory::class);
         $rawFactory->method('create')->willReturnCallback(fn (): Raw => new Raw());
 
         return new Index(
@@ -378,7 +399,7 @@ class IndexTest extends TestCase
             $resolver ?? $this->resolver(),
             $rawFactory,
             $fileDriver ?? $this->fileDriver(),
-            $logger ?? $this->createMock(LoggerInterface::class)
+            $logger ?? $this->createStub(LoggerInterface::class)
         );
     }
 
@@ -389,7 +410,7 @@ class IndexTest extends TestCase
      */
     private function tree(): DocumentationTreeInterface
     {
-        $tree = $this->createMock(DocumentationTreeInterface::class);
+        $tree = $this->createStub(DocumentationTreeInterface::class);
         $tree->method('getSection')->willReturnCallback(
             fn (string $module, string $section): ?Section => $module === 'Vendor_A' && $section === 'Guide'
                 ? new Section('Guide', 'Vendor_A::Docs', null, 10, new Category('', 0, [], []), false)
@@ -406,7 +427,7 @@ class IndexTest extends TestCase
      */
     private function resolver(): PathResolverInterface
     {
-        $resolver = $this->createMock(PathResolverInterface::class);
+        $resolver = $this->createStub(PathResolverInterface::class);
         $resolver->method('resolveSectionRoot')->willReturn(self::SECTION_ROOT);
         $resolver->method('resolveFile')->willReturnCallback(
             fn (string $root, string $path): string => $root . '/' . $path
@@ -421,7 +442,7 @@ class IndexTest extends TestCase
      */
     private function fileDriver(?int $size = null): FileDriver
     {
-        $fileDriver = $this->createMock(FileDriver::class);
+        $fileDriver = $this->createStub(FileDriver::class);
         $fileDriver->method('stat')->willReturn(['size' => $size ?? strlen(self::BYTES)]);
         $fileDriver->method('fileGetContents')->willReturn(self::BYTES);
 

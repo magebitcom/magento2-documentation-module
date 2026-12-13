@@ -12,6 +12,7 @@ namespace Magebit\Documentation\Controller\Adminhtml\Asset;
 
 use Magebit\Documentation\Api\DocumentationTreeInterface;
 use Magebit\Documentation\Api\PathResolverInterface;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpGetActionInterface;
@@ -96,13 +97,12 @@ class Index extends Action implements HttpGetActionInterface
             return $this->notFound();
         }
 
-        $sectionRoot = $this->pathResolver->resolveSectionRoot($moduleName, $section->getPath());
-
-        if ($sectionRoot === null) {
-            return $this->notFound();
-        }
-
-        $file = $this->pathResolver->resolveFile($sectionRoot, $path, self::ALLOWED_EXTENSIONS);
+        $file = (new SectionPath($section))->resolveImage(
+            $this->pathResolver,
+            $moduleName,
+            $path,
+            self::ALLOWED_EXTENSIONS
+        );
 
         if ($file === null) {
             return $this->notFound();

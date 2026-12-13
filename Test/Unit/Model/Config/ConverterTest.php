@@ -92,7 +92,7 @@ class ConverterTest extends TestCase
         );
     }
 
-    public function testADocumentationPathNamingAMarkdownFileBecomesAOneFileSection(): void
+    public function testOnlyChangelogElementsSetTheChangelogFlag(): void
     {
         $result = $this->converter->convert($this->dom(
             '<module name="Vendor_A">'
@@ -105,9 +105,9 @@ class ConverterTest extends TestCase
         $this->assertSame(
             [
                 ['name' => 'Overview', 'path' => 'docs::manuals/README.md', 'acl' => null, 'sortOrder' => 10,
-                    'isChangelog' => true],
+                    'isChangelog' => false],
                 ['name' => 'Upper', 'path' => 'Docs/Start.MD', 'acl' => null, 'sortOrder' => 100,
-                    'isChangelog' => true],
+                    'isChangelog' => false],
                 ['name' => 'Folder', 'path' => 'Docs/notes.md.d', 'acl' => null, 'sortOrder' => 100,
                     'isChangelog' => false],
             ],

@@ -137,6 +137,25 @@ class BuilderTest extends TestCase
         );
     }
 
+    public function testBuildsASingleDocumentationPageWithoutMarkingItAsAChangelog(): void
+    {
+        $resolver = $this->createMock(PathResolverInterface::class);
+        $resolver->expects($this->never())->method('resolveSectionRoot');
+        $resolver->expects($this->once())->method('resolveChangelogFile')
+            ->with('Vendor_A', 'Docs/Start.MD')
+            ->willReturn(['path' => '/abs/Docs/Start.MD', 'fileName' => 'Start.MD']);
+        $scanner = $this->createMock(DirectoryScannerInterface::class);
+        $scanner->expects($this->never())->method('scan');
+
+        $config = $this->sectionConfig('Overview', 'Docs/Start.MD', 10);
+        $tree = $this->builder(['Vendor_A' => $this->moduleConfig('A', 10, [$config])], $resolver, $scanner)->build();
+        $section = $tree['Vendor_A']->getSections()[0];
+
+        $this->assertFalse($section->isChangelog());
+        $this->assertSame('Overview', $section->getRoot()->getPages()[0]->getTitle());
+        $this->assertSame('Start.MD', $section->getRoot()->getPages()[0]->getRelativePath());
+    }
+
     public function testBuildsAChangelogFromASingleFileWithoutScanning(): void
     {
         $resolver = $this->createMock(PathResolverInterface::class);
@@ -216,7 +235,7 @@ class BuilderTest extends TestCase
      */
     private function build(array $config, bool $resolves = true, bool $empty = false): array
     {
-        $configData = $this->createMock(ConfigData::class);
+        $configData = $this->createStub(ConfigData::class);
         $configData->method('get')->willReturn($config);
 
         $resolver = $this->createMock(PathResolverInterface::class);
@@ -243,7 +262,7 @@ class BuilderTest extends TestCase
         PathResolverInterface $resolver,
         DirectoryScannerInterface $scanner
     ): Builder {
-        $configData = $this->createMock(ConfigData::class);
+        $configData = $this->createStub(ConfigData::class);
         $configData->method('get')->willReturn($config);
 
         return new Builder($configData, $resolver, $scanner);

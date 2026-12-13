@@ -40,7 +40,7 @@ One folder of Markdown pages, or one Markdown file.
 | Attribute | Required | Description |
 |-----------|----------|-------------|
 | `name` | yes | Section label in the sidebar. |
-| `path` | yes | Folder holding the Markdown files, or one file ending in `.md`. A file becomes a section holding that one page, labelled with the section's `name` and shown in the sidebar as a single link, served the way a `<changelog>` is: its images do not load. |
+| `path` | yes | Folder holding the Markdown files, or one file ending in `.md`. A single page opens from a sidebar link labelled with the section's `name`. See [Images](3-writing-documentation.md#images) for its image folder. |
 | `acl` | no | ACL resource an admin must hold to see this section. |
 | `sortOrder` | no | Position among the module's sections, lower first. Default `100`. |
 
@@ -139,7 +139,7 @@ under `docs/` in the Magento root, and map it in `app/etc/documentation.xml`:
   A relative link from one of these sections to a page of another opens it there.
 - After changing the file, or adding, removing or renaming a page, run
   `bin/magento cache:clean config magebit_documentation`.
-- `bin/magento magebit:documentation:list --paths` shows the folder each section resolves to and
+- `bin/magento magebit:documentation:list --paths` shows the file or folder each section resolves to and
   every page in it, so you can check the viewer shows the pages you expect.
 
 ## Restricting a section

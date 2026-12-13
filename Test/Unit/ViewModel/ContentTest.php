@@ -105,7 +105,7 @@ class ContentTest extends TestCase
             null,
             10,
             new Category('', 100, [$page], []),
-            true
+            false
         );
         $module = new ModuleDocs('UserManual', 'User Manual', null, 10, [$section]);
         $tree = $this->createMock(DocumentationTreeInterface::class);

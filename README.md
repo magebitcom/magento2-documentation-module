@@ -64,12 +64,12 @@ picture.
 
 ### `<documentation>`
 
-One folder of Markdown pages.
+A folder of Markdown pages or a single page that opens directly from the sidebar.
 
 | Attribute | Required | Description |
 |---|---|---|
 | `name` | yes | Section label in the sidebar. Also the key that merges declarations. |
-| `path` | yes | Folder holding the Markdown files. See [Paths](#paths). |
+| `path` | yes | Folder holding Markdown files or one file ending in `.md`. See [Paths](#paths) and [Images](#images). |
 | `acl` | no | ACL resource an admin must hold to see the section. |
 | `sortOrder` | no | Position among the module's sections, lower first. Default `100`. |
 
@@ -199,8 +199,12 @@ Images are served by an admin controller, not by static content, so they do not 
 ![Order flow](images/flow.png)
 ```
 
-The path is resolved relative to the page and must stay **inside the section folder** — an image
-outside it, or above it via `..`, returns a 404. Allowed types are `png`, `jpg`, `jpeg`, `gif`, `svg`
+For a folder section, keep the image inside the section folder and link to it relative to the page.
+For a standalone page or changelog, replace the file's `.md` extension with `.images` to name its
+image folder. For example, `README.md` can link to `README.images/flow.png` and `CHANGELOG.md` to
+`CHANGELOG.images/flow.png`. Both folders sit beside their respective files.
+
+Paths outside the allowed folder return a 404. Allowed types are `png`, `jpg`, `jpeg`, `gif`, `svg`
 and `webp`, up to 8 MB. SVGs are served with a restrictive `Content-Security-Policy`, so an SVG that
 pulls in external resources will not render them.
 

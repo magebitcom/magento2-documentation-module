@@ -36,7 +36,7 @@ interface PathResolverInterface
     public function resolveFile(string $sectionRoot, string $relativePath, array $allowedExtensions): ?string;
 
     /**
-     * Resolve a changelog entry, whose configured path points at a file rather than a directory.
+     * Resolve the Markdown file registered for a changelog or a single documentation page.
      *
      * @param string $contextModule Module whose documentation.xml declared the path
      * @param string $configuredPath "CHANGELOG.md" or "Vendor_B::docs/CHANGELOG.md"

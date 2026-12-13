@@ -14,6 +14,7 @@ use Magebit\Documentation\Api\Data\CategoryInterface;
 use Magebit\Documentation\Api\Data\ModuleDocsInterface;
 use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\PathResolverInterface;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\Model\Tree\Builder;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\Table;
@@ -153,10 +154,11 @@ class ListDocumentation extends Command
      */
     private function resolvedPath(string $moduleName, SectionInterface $section): string
     {
-        if ($section->isChangelog()) {
-            $changelog = $this->pathResolver->resolveChangelogFile($moduleName, $section->getPath());
+        $path = new SectionPath($section);
+        if ($path->isSingleFile()) {
+            $file = $path->resolveSingleFile($this->pathResolver, $moduleName);
 
-            return $changelog === null ? $section->getPath() : $changelog['path'];
+            return $file === null ? $section->getPath() : $file['path'];
         }
 
         return $this->pathResolver->resolveSectionRoot($moduleName, $section->getPath()) ?? $section->getPath();

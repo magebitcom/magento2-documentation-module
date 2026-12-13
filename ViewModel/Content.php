@@ -19,6 +19,7 @@ use Magebit\Documentation\Api\PageRepositoryInterface;
 use Magebit\Documentation\Api\SyntaxHighlighterInterface;
 use Magebit\Documentation\Model\CurrentPage;
 use Magebit\Documentation\Model\Markdown\UrlBuilder;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 /**
@@ -90,7 +91,7 @@ class Content implements ArgumentInterface
         $page = $this->pageAt($section, $current['path']);
 
         // A one-file section's only page carries the section's name, so it would say it twice.
-        if ($page !== null && !$section->isChangelog()) {
+        if ($page !== null && !(new SectionPath($section))->isSingleFile()) {
             $crumbs[] = $page->getTitle();
         }
 

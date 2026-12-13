@@ -11,11 +11,11 @@ declare(strict_types=1);
 namespace Magebit\Documentation\Test\Unit\Model\Path;
 
 use Magebit\Documentation\Model\Path\Resolver;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Component\ComponentRegistrarInterface;
 use Magento\Framework\Filesystem\Driver\File;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 class ResolverTest extends TestCase
@@ -24,12 +24,6 @@ class ResolverTest extends TestCase
      * @var string
      */
     private string $root;
-
-    /**
-     * @var ComponentRegistrarInterface&MockObject
-     */
-    // phpcs:ignore Magento2.Commenting.ClassPropertyPHPDocFormatting
-    private ComponentRegistrarInterface&MockObject $registrar;
 
     /**
      * @var Resolver
@@ -53,8 +47,8 @@ class ResolverTest extends TestCase
         mkdir($this->root . '/Vendor_A/Docs/v1.2');
         file_put_contents($this->root . '/Vendor_A/Docs/v1.2/README', 'no extension');
 
-        $this->registrar = $this->createMock(ComponentRegistrarInterface::class);
-        $this->registrar->method('getPath')->willReturnCallback(
+        $registrar = $this->createStub(ComponentRegistrarInterface::class);
+        $registrar->method('getPath')->willReturnCallback(
             fn (string $type, string $name): ?string => $type === ComponentRegistrar::MODULE
                 && is_dir($this->root . '/' . $name)
                     ? $this->root . '/' . $name
@@ -66,10 +60,10 @@ class ResolverTest extends TestCase
         file_put_contents($this->root . '/project/docs/manuals/README.md', '# Manual');
         file_put_contents($this->root . '/project/app/etc/env.php', '<?php return [];');
 
-        $directoryList = $this->createMock(DirectoryList::class);
+        $directoryList = $this->createStub(DirectoryList::class);
         $directoryList->method('getRoot')->willReturn($this->root . '/project');
 
-        $this->resolver = new Resolver($this->registrar, new File(), $directoryList);
+        $this->resolver = new Resolver($registrar, new File(), $directoryList);
     }
 
     protected function tearDown(): void
@@ -204,6 +198,54 @@ class ResolverTest extends TestCase
     public function testReturnsNullForChangelogInUnknownModule(): void
     {
         $this->assertNull($this->resolver->resolveChangelogFile('Vendor_A', 'Vendor_Missing::CHANGELOG.md'));
+    }
+
+    public function testSinglePageImagesStayInThePagesOwnDirectory(): void
+    {
+        $root = $this->root . '/project/docs/manuals';
+        mkdir($root . '/README.images/nested', 0777, true);
+        mkdir($root . '/Team.images');
+        file_put_contents($root . '/README.images/nested/map.png', 'map');
+        file_put_contents($root . '/README.images/notes.txt', 'text');
+        file_put_contents($root . '/Team.images/map.png', 'team');
+        symlink($root . '/Team.images', $root . '/README.images/alias');
+
+        $page = new SectionPath(['path' => 'docs::manuals/README.md', 'isChangelog' => false]);
+        $this->assertSame(
+            $root . '/README.images/nested/map.png',
+            $page->resolveImage($this->resolver, 'UserManual', 'README.images/nested/map.png', ['png'])
+        );
+
+        foreach (['Team.images/map.png', 'README.images/../Team.images/map.png',
+            'README.images/alias/map.png', 'README.images/notes.txt'] as $path) {
+            $this->assertNull($page->resolveImage($this->resolver, 'UserManual', $path, ['png']), $path);
+        }
+    }
+
+    public function testRefusesARedirectedImageDirectoryAndAMissingPage(): void
+    {
+        $root = $this->root . '/project/docs/manuals';
+        mkdir($root . '/Gone.images');
+        file_put_contents($root . '/Gone.images/map.png', 'map');
+        symlink($root . '/Gone.images', $root . '/README.images');
+
+        foreach (['README', 'Gone'] as $name) {
+            $page = new SectionPath(['path' => 'docs::manuals/' . $name . '.md', 'isChangelog' => false]);
+            $this->assertNull($page->resolveImage($this->resolver, 'UserManual', $name . '.images/map.png', ['png']));
+        }
+    }
+
+    public function testChangelogImagesResolveBesideTheFileInAnotherModule(): void
+    {
+        $root = $this->root . '/Vendor_B/Docs';
+        mkdir($root . '/CHANGELOG.images');
+        file_put_contents($root . '/CHANGELOG.images/change.png', 'change');
+        $page = new SectionPath(['path' => 'Vendor_B::Docs/CHANGELOG.md', 'isChangelog' => true]);
+
+        $this->assertSame(
+            $root . '/CHANGELOG.images/change.png',
+            $page->resolveImage($this->resolver, 'Vendor_A', 'CHANGELOG.images/change.png', ['png'])
+        );
     }
 
     public function testProjectDocsPrefixResolvesUnderRootDocs(): void

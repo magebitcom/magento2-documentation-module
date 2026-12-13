@@ -99,7 +99,7 @@ class ListDocumentationTest extends TestCase
         $root = new Category('', 100, [new Page('README.md', 'README.md', 'Overview', 100, true)], []);
 
         $tester = $this->runCommand(
-            ['Vendor_A' => $this->moduleDocs([$this->section('Overview', 'docs::manuals/README.md', $root, true)])],
+            ['Vendor_A' => $this->moduleDocs([$this->section('Overview', 'docs::manuals/README.md', $root)])],
             $resolver,
             ['--paths' => true]
         );
@@ -116,6 +116,10 @@ class ListDocumentationTest extends TestCase
 
         $plain = $this->runCommand($tree)->getDisplay(true);
         $withPaths = $this->runCommand($tree, null, ['--paths' => true])->getDisplay(true);
+
+        if ($plain === '') {
+            $this->fail('Expected the documentation table.');
+        }
 
         $this->assertStringNotContainsString('root:', $plain);
         $this->assertStringNotContainsString('page:', $plain);

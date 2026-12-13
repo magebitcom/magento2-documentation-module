@@ -21,6 +21,7 @@ use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\ModuleDocs;
 use Magebit\Documentation\Model\Data\Page;
 use Magebit\Documentation\Model\Data\Section;
+use Magebit\Documentation\Model\Path\SectionPath;
 
 /**
  * Builds the full documentation tree from configuration and disk, without any ACL filtering.
@@ -86,8 +87,9 @@ class Builder
         $built = [];
 
         foreach ($sections as $section) {
-            $root = $section['isChangelog']
-                ? $this->buildChangelogRoot($moduleName, $section)
+            $path = new SectionPath($section);
+            $root = $path->isSingleFile()
+                ? $this->buildSingleFileRoot($moduleName, $section['name'], $path)
                 : $this->buildScannedRoot($moduleName, $section);
 
             if ($root === null) {
@@ -128,24 +130,25 @@ class Builder
     }
 
     /**
-     * Wrap a changelog file in a one-page category, or nothing when the file does not resolve.
+     * Wrap a Markdown file in a one-page category, or nothing when the file does not resolve.
      *
      * @param string $moduleName
-     * @param DocSection $section
+     * @param string $name
+     * @param SectionPath $path
      * @return CategoryInterface|null
      */
-    private function buildChangelogRoot(string $moduleName, array $section): ?CategoryInterface
+    private function buildSingleFileRoot(string $moduleName, string $name, SectionPath $path): ?CategoryInterface
     {
-        $changelog = $this->pathResolver->resolveChangelogFile($moduleName, $section['path']);
+        $file = $path->resolveSingleFile($this->pathResolver, $moduleName);
 
-        if ($changelog === null) {
+        if ($file === null) {
             return null;
         }
 
         $page = new Page(
-            $changelog['fileName'],
-            $changelog['fileName'],
-            $section['name'],
+            $file['fileName'],
+            $file['fileName'],
+            $name,
             self::DEFAULT_SORT_ORDER,
             true
         );
