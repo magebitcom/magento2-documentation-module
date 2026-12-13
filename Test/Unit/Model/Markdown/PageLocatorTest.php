@@ -15,6 +15,7 @@ use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\ModuleDocs;
 use Magebit\Documentation\Model\Data\Section;
 use Magebit\Documentation\Model\Markdown\PageLocator;
+use Magebit\Documentation\Model\Markdown\PathNormalizer;
 use Magebit\Documentation\Model\Path\Resolver;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Component\ComponentRegistrarInterface;
@@ -69,7 +70,7 @@ class PageLocatorTest extends TestCase
             }
         );
 
-        $this->locator = new PageLocator($tree, $resolver);
+        $this->locator = new PageLocator($tree, $resolver, new PathNormalizer());
     }
 
     protected function tearDown(): void

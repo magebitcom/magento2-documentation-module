@@ -24,10 +24,12 @@ class LinkRewriter
     /**
      * @param UrlBuilder $urlBuilder
      * @param PageLocator $pageLocator
+     * @param PathNormalizer $pathNormalizer
      */
     public function __construct(
         private readonly UrlBuilder $urlBuilder,
-        private readonly PageLocator $pageLocator
+        private readonly PageLocator $pageLocator,
+        private readonly PathNormalizer $pathNormalizer
     ) {
     }
 
@@ -118,7 +120,7 @@ class LinkRewriter
     {
         $decoded = array_map('rawurldecode', explode('/', $currentDir . $path));
 
-        return $this->normalize(implode('/', $decoded));
+        return $this->pathNormalizer->normalize(implode('/', $decoded));
     }
 
     /**
@@ -143,31 +145,5 @@ class LinkRewriter
     private function isAbsolute(string $url): bool
     {
         return preg_match(self::ABSOLUTE_PATTERN, $url) === 1;
-    }
-
-    /**
-     * Collapse "." and ".." segments, clamping at the section root so a link can never climb out of it.
-     *
-     * @param string $path
-     * @return string
-     */
-    private function normalize(string $path): string
-    {
-        $segments = [];
-
-        foreach (explode('/', $path) as $segment) {
-            if ($segment === '' || $segment === '.') {
-                continue;
-            }
-
-            if ($segment === '..') {
-                array_pop($segments);
-                continue;
-            }
-
-            $segments[] = $segment;
-        }
-
-        return implode('/', $segments);
     }
 }

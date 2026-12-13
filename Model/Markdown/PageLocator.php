@@ -29,10 +29,12 @@ class PageLocator
     /**
      * @param DocumentationTreeInterface $tree
      * @param PathResolverInterface $pathResolver
+     * @param PathNormalizer $pathNormalizer
      */
     public function __construct(
         private readonly DocumentationTreeInterface $tree,
-        private readonly PathResolverInterface $pathResolver
+        private readonly PathResolverInterface $pathResolver,
+        private readonly PathNormalizer $pathNormalizer
     ) {
     }
 
@@ -58,7 +60,7 @@ class PageLocator
             ? $this->parentOf($current['path'])
             : $current['path'] . '/' . $this->parentOf($pagePath);
         $decoded = implode('/', array_map('rawurldecode', explode('/', $linkPath)));
-        $target = $this->normalize($base . '/' . $decoded);
+        $target = '/' . $this->pathNormalizer->normalize($base . '/' . $decoded);
 
         if ($this->holds($current, $target) !== null) {
             return null;
@@ -168,31 +170,5 @@ class PageLocator
         $slash = strrpos($path, '/');
 
         return $slash === false ? '' : substr($path, 0, $slash);
-    }
-
-    /**
-     * Collapse `.` and `..` segments of an absolute path, stopping at the filesystem root.
-     *
-     * @param string $path
-     * @return string
-     */
-    private function normalize(string $path): string
-    {
-        $segments = [];
-
-        foreach (explode('/', $path) as $segment) {
-            if ($segment === '' || $segment === '.') {
-                continue;
-            }
-
-            if ($segment === '..') {
-                array_pop($segments);
-                continue;
-            }
-
-            $segments[] = $segment;
-        }
-
-        return '/' . implode('/', $segments);
     }
 }
