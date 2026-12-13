@@ -21,70 +21,88 @@ use Magebit\Documentation\Api\PathResolverInterface;
 class SectionPath
 {
     /**
-     * @var string
+     * @param PathResolverInterface $resolver
      */
-    private readonly string $path;
-
-    /**
-     * @var bool
-     */
-    private readonly bool $isChangelog;
-
-    /**
-     * @param SectionInterface|PathConfig $section
-     */
-    public function __construct(SectionInterface|array $section)
+    public function __construct(private readonly PathResolverInterface $resolver)
     {
-        $this->path = is_array($section) ? $section['path'] : $section->getPath();
-        $this->isChangelog = is_array($section) ? $section['isChangelog'] : $section->isChangelog();
     }
 
     /**
      * Changelogs always require a file, even when the configured path is invalid.
      *
+     * @param SectionInterface|PathConfig $section
      * @return bool
      */
-    public function isSingleFile(): bool
+    public function isSingleFile(SectionInterface|array $section): bool
     {
-        return $this->isChangelog || strcasecmp(substr($this->path, -3), '.md') === 0;
+        $changelog = is_array($section) ? $section['isChangelog'] : $section->isChangelog();
+        $path = is_array($section) ? $section['path'] : $section->getPath();
+
+        return $changelog || strcasecmp(substr($path, -3), '.md') === 0;
     }
 
     /**
-     * Both kinds of single page use the original resolver contract for a registered Markdown file.
+     * Resolve the registered location. Only a single-page section has a file name.
      *
-     * @param PathResolverInterface $resolver
      * @param string $moduleName
-     * @return array{path: string, fileName: string}|null
+     * @param SectionInterface|PathConfig $section
+     * @return array{path: string, fileName: string|null}|null
      */
-    public function resolveSingleFile(PathResolverInterface $resolver, string $moduleName): ?array
+    public function resolve(string $moduleName, SectionInterface|array $section): ?array
     {
-        return $resolver->resolveChangelogFile($moduleName, $this->path);
+        $path = is_array($section) ? $section['path'] : $section->getPath();
+        if ($this->isSingleFile($section)) {
+            // Keep the original resolver contract for both kinds of single page.
+            return $this->resolver->resolveChangelogFile($moduleName, $path);
+        }
+
+        $root = $this->resolver->resolveSectionRoot($moduleName, $path);
+
+        return $root === null ? null : ['path' => $root, 'fileName' => null];
+    }
+
+    /**
+     * A single-file section always serves its registered page.
+     *
+     * @param string $moduleName
+     * @param SectionInterface $section
+     * @param string $relativePath
+     * @return string|null
+     */
+    public function resolvePage(string $moduleName, SectionInterface $section, string $relativePath): ?string
+    {
+        $location = $this->resolve($moduleName, $section);
+        if ($location === null) {
+            return null;
+        }
+
+        return $location['fileName'] !== null
+            ? $location['path']
+            : $this->resolver->resolveFile($location['path'], $relativePath, ['md']);
     }
 
     /**
      * Folder sections own their tree. A single page owns only its adjacent <name>.images folder.
      *
-     * @param PathResolverInterface $resolver
      * @param string $moduleName
+     * @param SectionInterface|PathConfig $section
      * @param string $path
      * @param list<string> $extensions
      * @return string|null
      */
     public function resolveImage(
-        PathResolverInterface $resolver,
         string $moduleName,
+        SectionInterface|array $section,
         string $path,
         array $extensions
     ): ?string {
-        if (!$this->isSingleFile()) {
-            $root = $resolver->resolveSectionRoot($moduleName, $this->path);
-
-            return $root === null ? null : $resolver->resolveFile($root, $path, $extensions);
-        }
-
-        $page = $this->resolveSingleFile($resolver, $moduleName);
+        $page = $this->resolve($moduleName, $section);
         if ($page === null) {
             return null;
+        }
+
+        if ($page['fileName'] === null) {
+            return $this->resolver->resolveFile($page['path'], $path, $extensions);
         }
 
         $prefix = substr($page['fileName'], 0, -3) . '.images/';
@@ -93,7 +111,7 @@ class SectionPath
         }
 
         $parent = substr($page['path'], 0, -strlen($page['fileName']));
-        $image = $resolver->resolveFile($parent, $path, $extensions);
+        $image = $this->resolver->resolveFile($parent, $path, $extensions);
 
         // Check the canonical result too, including symlinks in the image directory itself.
         return $image !== null && str_starts_with($image, $parent . $prefix) ? $image : null;

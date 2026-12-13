@@ -15,10 +15,11 @@ use Magebit\Documentation\Console\Command\ValidateDocumentation;
 use Magebit\Documentation\Model\Config\Converter;
 use Magebit\Documentation\Model\Config\Data as ConfigData;
 use Magebit\Documentation\Model\Path\Resolver;
+use Magebit\Documentation\Model\Path\SectionPath;
+use Magento\Framework\Acl\AclResource\ProviderInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Component\ComponentRegistrarInterface;
 use Magento\Framework\Filesystem\Driver\File;
-use Magento\Framework\Acl\AclResource\ProviderInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -288,7 +289,7 @@ class ValidateDocumentationTest extends TestCase
         $provider = $this->createMock(ProviderInterface::class);
         $provider->method('getAclResources')->willReturn($aclResources);
 
-        $tester = new CommandTester(new ValidateDocumentation($configData, $resolver, $provider));
+        $tester = new CommandTester(new ValidateDocumentation($configData, new SectionPath($resolver), $provider));
         $tester->execute([], $separateStderr ? ['capture_stderr_separately' => true] : []);
 
         return $tester;

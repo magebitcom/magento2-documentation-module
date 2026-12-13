@@ -14,7 +14,6 @@ use Magebit\Documentation\Api\Data\CategoryInterface;
 use Magebit\Documentation\Api\Data\ModuleDocsInterface;
 use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\DirectoryScannerInterface;
-use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\Config\Converter;
 use Magebit\Documentation\Model\Config\Data as ConfigData;
 use Magebit\Documentation\Model\Data\Category;
@@ -35,12 +34,12 @@ class Builder
 
     /**
      * @param ConfigData $config
-     * @param PathResolverInterface $pathResolver
+     * @param SectionPath $sectionPath
      * @param DirectoryScannerInterface $scanner
      */
     public function __construct(
         private readonly ConfigData $config,
-        private readonly PathResolverInterface $pathResolver,
+        private readonly SectionPath $sectionPath,
         private readonly DirectoryScannerInterface $scanner
     ) {
     }
@@ -87,12 +86,15 @@ class Builder
         $built = [];
 
         foreach ($sections as $section) {
-            $path = new SectionPath($section);
-            $root = $path->isSingleFile()
-                ? $this->buildSingleFileRoot($moduleName, $section['name'], $path)
-                : $this->buildScannedRoot($moduleName, $section);
+            $location = $this->sectionPath->resolve($moduleName, $section);
+            if ($location === null) {
+                continue;
+            }
 
-            if ($root === null) {
+            $root = $location['fileName'] === null
+                ? $this->scanner->scan($location['path'])
+                : $this->buildSingleFileRoot($section['name'], $location['fileName']);
+            if ($root->isEmpty()) {
                 continue;
             }
 
@@ -110,48 +112,15 @@ class Builder
     }
 
     /**
-     * Scan a documentation directory, or nothing when it does not resolve or holds no pages.
+     * Wrap a Markdown file in a one-page category.
      *
-     * @param string $moduleName
-     * @param DocSection $section
-     * @return CategoryInterface|null
-     */
-    private function buildScannedRoot(string $moduleName, array $section): ?CategoryInterface
-    {
-        $absoluteRoot = $this->pathResolver->resolveSectionRoot($moduleName, $section['path']);
-
-        if ($absoluteRoot === null) {
-            return null;
-        }
-
-        $root = $this->scanner->scan($absoluteRoot);
-
-        return $root->isEmpty() ? null : $root;
-    }
-
-    /**
-     * Wrap a Markdown file in a one-page category, or nothing when the file does not resolve.
-     *
-     * @param string $moduleName
      * @param string $name
-     * @param SectionPath $path
-     * @return CategoryInterface|null
+     * @param string $fileName
+     * @return CategoryInterface
      */
-    private function buildSingleFileRoot(string $moduleName, string $name, SectionPath $path): ?CategoryInterface
+    private function buildSingleFileRoot(string $name, string $fileName): CategoryInterface
     {
-        $file = $path->resolveSingleFile($this->pathResolver, $moduleName);
-
-        if ($file === null) {
-            return null;
-        }
-
-        $page = new Page(
-            $file['fileName'],
-            $file['fileName'],
-            $name,
-            self::DEFAULT_SORT_ORDER,
-            true
-        );
+        $page = new Page($fileName, $fileName, $name, self::DEFAULT_SORT_ORDER, true);
 
         return new Category('', self::DEFAULT_SORT_ORDER, [$page], []);
     }

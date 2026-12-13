@@ -11,12 +11,14 @@ declare(strict_types=1);
 namespace Magebit\Documentation\Test\Unit\ViewModel;
 
 use Magebit\Documentation\Api\DocumentationTreeInterface;
+use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\CurrentPage;
 use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\ModuleDocs;
 use Magebit\Documentation\Model\Data\Page;
 use Magebit\Documentation\Model\Data\Section;
 use Magebit\Documentation\Model\Markdown\UrlBuilder;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\ViewModel\Sidebar;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\UrlInterface;
@@ -49,7 +51,8 @@ class SidebarTest extends TestCase
         $sidebar = new Sidebar(
             $this->createStub(DocumentationTreeInterface::class),
             $this->createStub(CurrentPage::class),
-            $this->createStub(UrlBuilder::class)
+            $this->createStub(UrlBuilder::class),
+            new SectionPath($this->createStub(PathResolverInterface::class))
         );
         $root = new Category('', 100, [new Page('README.md', 'README.md', 'Overview', 100, true)], []);
 
@@ -114,7 +117,12 @@ class SidebarTest extends TestCase
             }
         );
 
-        return new Sidebar($tree, new CurrentPage($request, $tree), new UrlBuilder($url));
+        return new Sidebar(
+            $tree,
+            new CurrentPage($request, $tree),
+            new UrlBuilder($url),
+            new SectionPath($this->createStub(PathResolverInterface::class))
+        );
     }
 
     /**

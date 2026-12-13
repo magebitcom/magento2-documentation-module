@@ -15,6 +15,7 @@ use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Controller\Adminhtml\Asset\Index;
 use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\Section;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\Response\Http as HttpResponse;
@@ -396,7 +397,7 @@ class IndexTest extends TestCase
         return new Index(
             $context,
             $tree ?? $this->tree(),
-            $resolver ?? $this->resolver(),
+            new SectionPath($resolver ?? $this->resolver()),
             $rawFactory,
             $fileDriver ?? $this->fileDriver(),
             $logger ?? $this->createStub(LoggerInterface::class)

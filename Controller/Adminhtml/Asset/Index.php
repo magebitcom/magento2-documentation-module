@@ -11,7 +11,6 @@ declare(strict_types=1);
 namespace Magebit\Documentation\Controller\Adminhtml\Asset;
 
 use Magebit\Documentation\Api\DocumentationTreeInterface;
-use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\Path\SectionPath;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
@@ -60,7 +59,7 @@ class Index extends Action implements HttpGetActionInterface
     /**
      * @param Context $context
      * @param DocumentationTreeInterface $tree
-     * @param PathResolverInterface $pathResolver
+     * @param SectionPath $sectionPath
      * @param RawFactory $rawFactory
      * @param FileDriver $fileDriver
      * @param LoggerInterface $logger
@@ -68,7 +67,7 @@ class Index extends Action implements HttpGetActionInterface
     public function __construct(
         Context $context,
         private readonly DocumentationTreeInterface $tree,
-        private readonly PathResolverInterface $pathResolver,
+        private readonly SectionPath $sectionPath,
         private readonly RawFactory $rawFactory,
         private readonly FileDriver $fileDriver,
         private readonly LoggerInterface $logger
@@ -97,9 +96,9 @@ class Index extends Action implements HttpGetActionInterface
             return $this->notFound();
         }
 
-        $file = (new SectionPath($section))->resolveImage(
-            $this->pathResolver,
+        $file = $this->sectionPath->resolveImage(
             $moduleName,
+            $section,
             $path,
             self::ALLOWED_EXTENSIONS
         );

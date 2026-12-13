@@ -15,6 +15,7 @@ use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\Section;
 use Magebit\Documentation\Model\PageRepository;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\Model\Scanner\FrontMatterReader;
 use Magento\Framework\Filesystem\Driver\File;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -327,7 +328,7 @@ class PageRepositoryTest extends TestCase
     ): PageRepository {
         return new PageRepository(
             $tree,
-            $resolver,
+            new SectionPath($resolver),
             new File(),
             new FrontMatterReader(new File(), new Parser(), $this->logger),
             $this->logger

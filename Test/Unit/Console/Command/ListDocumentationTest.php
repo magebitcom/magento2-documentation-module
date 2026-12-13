@@ -17,6 +17,7 @@ use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\ModuleDocs;
 use Magebit\Documentation\Model\Data\Page;
 use Magebit\Documentation\Model\Data\Section;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\Model\Tree\Builder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -153,7 +154,7 @@ class ListDocumentationTest extends TestCase
             $resolver->method('resolveSectionRoot')->willReturn('/abs/path');
         }
 
-        $tester = new CommandTester(new ListDocumentation($builder, $resolver));
+        $tester = new CommandTester(new ListDocumentation($builder, new SectionPath($resolver)));
         $tester->execute($input);
 
         return $tester;

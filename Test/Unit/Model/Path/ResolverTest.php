@@ -30,6 +30,11 @@ class ResolverTest extends TestCase
      */
     private Resolver $resolver;
 
+    /**
+     * @var SectionPath
+     */
+    private SectionPath $sectionPath;
+
     protected function setUp(): void
     {
         $this->root = (string)realpath(sys_get_temp_dir()) . '/magedoc-' . uniqid('', true);
@@ -64,6 +69,7 @@ class ResolverTest extends TestCase
         $directoryList->method('getRoot')->willReturn($this->root . '/project');
 
         $this->resolver = new Resolver($registrar, new File(), $directoryList);
+        $this->sectionPath = new SectionPath($this->resolver);
     }
 
     protected function tearDown(): void
@@ -210,15 +216,15 @@ class ResolverTest extends TestCase
         file_put_contents($root . '/Team.images/map.png', 'team');
         symlink($root . '/Team.images', $root . '/README.images/alias');
 
-        $page = new SectionPath(['path' => 'docs::manuals/README.md', 'isChangelog' => false]);
+        $page = ['path' => 'docs::manuals/README.md', 'isChangelog' => false];
         $this->assertSame(
             $root . '/README.images/nested/map.png',
-            $page->resolveImage($this->resolver, 'UserManual', 'README.images/nested/map.png', ['png'])
+            $this->sectionPath->resolveImage('UserManual', $page, 'README.images/nested/map.png', ['png'])
         );
 
         foreach (['Team.images/map.png', 'README.images/../Team.images/map.png',
             'README.images/alias/map.png', 'README.images/notes.txt'] as $path) {
-            $this->assertNull($page->resolveImage($this->resolver, 'UserManual', $path, ['png']), $path);
+            $this->assertNull($this->sectionPath->resolveImage('UserManual', $page, $path, ['png']), $path);
         }
     }
 
@@ -230,8 +236,10 @@ class ResolverTest extends TestCase
         symlink($root . '/Gone.images', $root . '/README.images');
 
         foreach (['README', 'Gone'] as $name) {
-            $page = new SectionPath(['path' => 'docs::manuals/' . $name . '.md', 'isChangelog' => false]);
-            $this->assertNull($page->resolveImage($this->resolver, 'UserManual', $name . '.images/map.png', ['png']));
+            $page = ['path' => 'docs::manuals/' . $name . '.md', 'isChangelog' => false];
+            $this->assertNull(
+                $this->sectionPath->resolveImage('UserManual', $page, $name . '.images/map.png', ['png'])
+            );
         }
     }
 
@@ -240,11 +248,11 @@ class ResolverTest extends TestCase
         $root = $this->root . '/Vendor_B/Docs';
         mkdir($root . '/CHANGELOG.images');
         file_put_contents($root . '/CHANGELOG.images/change.png', 'change');
-        $page = new SectionPath(['path' => 'Vendor_B::Docs/CHANGELOG.md', 'isChangelog' => true]);
+        $page = ['path' => 'Vendor_B::Docs/CHANGELOG.md', 'isChangelog' => true];
 
         $this->assertSame(
             $root . '/CHANGELOG.images/change.png',
-            $page->resolveImage($this->resolver, 'Vendor_A', 'CHANGELOG.images/change.png', ['png'])
+            $this->sectionPath->resolveImage('Vendor_A', $page, 'CHANGELOG.images/change.png', ['png'])
         );
     }
 

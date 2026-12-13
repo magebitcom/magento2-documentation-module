@@ -17,8 +17,9 @@ use Magebit\Documentation\Model\Config\Converter;
 use Magebit\Documentation\Model\Config\Data as ConfigData;
 use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\Page;
-use Magebit\Documentation\Model\Tree\Builder;
 use Magebit\Documentation\Model\Path\Resolver;
+use Magebit\Documentation\Model\Path\SectionPath;
+use Magebit\Documentation\Model\Tree\Builder;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Component\ComponentRegistrarInterface;
 use Magento\Framework\Filesystem\Driver\File;
@@ -248,7 +249,7 @@ class BuilderTest extends TestCase
                 : new Category('', 100, [new Page('a.md', 'a.md', 'A', 1, false)], [])
         );
 
-        return (new Builder($configData, $resolver, $scanner))->build();
+        return (new Builder($configData, new SectionPath($resolver), $scanner))->build();
     }
 
     /**
@@ -265,7 +266,7 @@ class BuilderTest extends TestCase
         $configData = $this->createStub(ConfigData::class);
         $configData->method('get')->willReturn($config);
 
-        return new Builder($configData, $resolver, $scanner);
+        return new Builder($configData, new SectionPath($resolver), $scanner);
     }
 
     /**

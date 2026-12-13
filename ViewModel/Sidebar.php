@@ -27,11 +27,13 @@ class Sidebar implements ArgumentInterface
      * @param DocumentationTreeInterface $tree
      * @param CurrentPage $currentPage
      * @param UrlBuilder $urlBuilder
+     * @param SectionPath $sectionPath
      */
     public function __construct(
         private readonly DocumentationTreeInterface $tree,
         private readonly CurrentPage $currentPage,
-        private readonly UrlBuilder $urlBuilder
+        private readonly UrlBuilder $urlBuilder,
+        private readonly SectionPath $sectionPath
     ) {
     }
 
@@ -53,7 +55,7 @@ class Sidebar implements ArgumentInterface
      */
     public function isSingleFile(SectionInterface $section): bool
     {
-        return (new SectionPath($section))->isSingleFile();
+        return $this->sectionPath->isSingleFile($section);
     }
 
     /**

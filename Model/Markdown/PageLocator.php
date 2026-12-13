@@ -12,7 +12,6 @@ namespace Magebit\Documentation\Model\Markdown;
 
 use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\DocumentationTreeInterface;
-use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\Path\SectionPath;
 
 /**
@@ -29,12 +28,12 @@ class PageLocator
 
     /**
      * @param DocumentationTreeInterface $tree
-     * @param PathResolverInterface $pathResolver
+     * @param SectionPath $sectionPath
      * @param PathNormalizer $pathNormalizer
      */
     public function __construct(
         private readonly DocumentationTreeInterface $tree,
-        private readonly PathResolverInterface $pathResolver,
+        private readonly SectionPath $sectionPath,
         private readonly PathNormalizer $pathNormalizer
     ) {
     }
@@ -149,16 +148,12 @@ class PageLocator
      */
     private function resolve(string $moduleName, SectionInterface $section): ?array
     {
-        $path = new SectionPath($section);
-        if ($path->isSingleFile()) {
-            $file = $path->resolveSingleFile($this->pathResolver, $moduleName);
+        $location = $this->sectionPath->resolve($moduleName, $section);
 
-            return $file === null ? null : ['file' => true, 'path' => $file['path']];
-        }
-
-        $root = $this->pathResolver->resolveSectionRoot($moduleName, $section->getPath());
-
-        return $root === null ? null : ['file' => false, 'path' => rtrim($root, '/')];
+        return $location === null ? null : [
+            'file' => $location['fileName'] !== null,
+            'path' => rtrim($location['path'], '/'),
+        ];
     }
 
     /**

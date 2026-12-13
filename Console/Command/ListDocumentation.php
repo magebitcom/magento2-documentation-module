@@ -13,7 +13,6 @@ namespace Magebit\Documentation\Console\Command;
 use Magebit\Documentation\Api\Data\CategoryInterface;
 use Magebit\Documentation\Api\Data\ModuleDocsInterface;
 use Magebit\Documentation\Api\Data\SectionInterface;
-use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\Model\Tree\Builder;
 use Symfony\Component\Console\Command\Command;
@@ -34,12 +33,12 @@ class ListDocumentation extends Command
 
     /**
      * @param Builder $builder
-     * @param PathResolverInterface $pathResolver
+     * @param SectionPath $sectionPath
      * @param string|null $name
      */
     public function __construct(
         private readonly Builder $builder,
-        private readonly PathResolverInterface $pathResolver,
+        private readonly SectionPath $sectionPath,
         ?string $name = null
     ) {
         parent::__construct($name);
@@ -154,14 +153,7 @@ class ListDocumentation extends Command
      */
     private function resolvedPath(string $moduleName, SectionInterface $section): string
     {
-        $path = new SectionPath($section);
-        if ($path->isSingleFile()) {
-            $file = $path->resolveSingleFile($this->pathResolver, $moduleName);
-
-            return $file === null ? $section->getPath() : $file['path'];
-        }
-
-        return $this->pathResolver->resolveSectionRoot($moduleName, $section->getPath()) ?? $section->getPath();
+        return $this->sectionPath->resolve($moduleName, $section)['path'] ?? $section->getPath();
     }
 
     /**
