@@ -17,6 +17,7 @@ use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\ModuleDocs;
 use Magebit\Documentation\Model\Data\Page;
 use Magebit\Documentation\Model\Data\Section;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\Model\Tree\Builder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -73,6 +74,59 @@ class ListDocumentationTest extends TestCase
         $this->assertStringContainsString('/abs/CHANGELOG.md', $tester->getDisplay());
     }
 
+    public function testListsTheRootAndEveryPagePathSortedWithThePathsOption(): void
+    {
+        $root = new Category('', 100, [$this->page('orders.md'), $this->page('README.md')], [
+            new Category('Deep', 100, [new Page('deep/a.md', 'a.md', 'A', 100, false)], []),
+        ]);
+
+        $tester = $this->runCommand(
+            ['Vendor_A' => $this->moduleDocs([$this->section('Guide', 'docs::guide', $root)])],
+            null,
+            ['--paths' => true]
+        );
+
+        $this->assertStringContainsString(
+            "Vendor_A / Guide\n  root: /abs/path\n  page: README.md\n  page: deep/a.md\n  page: orders.md\n",
+            $tester->getDisplay(true)
+        );
+    }
+
+    public function testListsAOneFileSectionAsItsFileWithThePathsOption(): void
+    {
+        $resolver = $this->createMock(PathResolverInterface::class);
+        $resolver->method('resolveChangelogFile')
+            ->willReturn(['path' => '/abs/docs/manuals/README.md', 'fileName' => 'README.md']);
+        $root = new Category('', 100, [new Page('README.md', 'README.md', 'Overview', 100, true)], []);
+
+        $tester = $this->runCommand(
+            ['Vendor_A' => $this->moduleDocs([$this->section('Overview', 'docs::manuals/README.md', $root)])],
+            $resolver,
+            ['--paths' => true]
+        );
+
+        $this->assertStringContainsString(
+            "Vendor_A / Overview\n  root: /abs/docs/manuals/README.md\n  page: README.md\n",
+            $tester->getDisplay(true)
+        );
+    }
+
+    public function testPrintsOnlyTheTableWithoutThePathsOption(): void
+    {
+        $tree = ['Vendor_A' => $this->moduleDocs([$this->section('Guide', 'Docs', $this->root())])];
+
+        $plain = $this->runCommand($tree)->getDisplay(true);
+        $withPaths = $this->runCommand($tree, null, ['--paths' => true])->getDisplay(true);
+
+        if ($plain === '') {
+            $this->fail('Expected the documentation table.');
+        }
+
+        $this->assertStringNotContainsString('root:', $plain);
+        $this->assertStringNotContainsString('page:', $plain);
+        $this->assertStringStartsWith($plain, $withPaths);
+    }
+
     public function testSaysSoWhenNoDocumentationIsRegistered(): void
     {
         $tester = $this->runCommand([]);
@@ -84,10 +138,14 @@ class ListDocumentationTest extends TestCase
     /**
      * @param array<string, ModuleDocsInterface> $tree
      * @param PathResolverInterface|null $resolver
+     * @param array<string, mixed> $input
      * @return CommandTester
      */
-    private function runCommand(array $tree, ?PathResolverInterface $resolver = null): CommandTester
-    {
+    private function runCommand(
+        array $tree,
+        ?PathResolverInterface $resolver = null,
+        array $input = []
+    ): CommandTester {
         $builder = $this->createMock(Builder::class);
         $builder->method('build')->willReturn($tree);
 
@@ -96,8 +154,8 @@ class ListDocumentationTest extends TestCase
             $resolver->method('resolveSectionRoot')->willReturn('/abs/path');
         }
 
-        $tester = new CommandTester(new ListDocumentation($builder, $resolver));
-        $tester->execute([]);
+        $tester = new CommandTester(new ListDocumentation($builder, new SectionPath($resolver)));
+        $tester->execute($input);
 
         return $tester;
     }

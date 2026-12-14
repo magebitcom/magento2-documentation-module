@@ -11,9 +11,11 @@ declare(strict_types=1);
 namespace Magebit\Documentation\ViewModel;
 
 use Magebit\Documentation\Api\Data\ModuleDocsInterface;
+use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\DocumentationTreeInterface;
 use Magebit\Documentation\Model\CurrentPage;
 use Magebit\Documentation\Model\Markdown\UrlBuilder;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 /**
@@ -25,11 +27,13 @@ class Sidebar implements ArgumentInterface
      * @param DocumentationTreeInterface $tree
      * @param CurrentPage $currentPage
      * @param UrlBuilder $urlBuilder
+     * @param SectionPath $sectionPath
      */
     public function __construct(
         private readonly DocumentationTreeInterface $tree,
         private readonly CurrentPage $currentPage,
-        private readonly UrlBuilder $urlBuilder
+        private readonly UrlBuilder $urlBuilder,
+        private readonly SectionPath $sectionPath
     ) {
     }
 
@@ -41,6 +45,17 @@ class Sidebar implements ArgumentInterface
     public function getTree(): array
     {
         return $this->tree->get();
+    }
+
+    /**
+     * A standalone page or changelog opens directly from its section link.
+     *
+     * @param SectionInterface $section
+     * @return bool
+     */
+    public function isSingleFile(SectionInterface $section): bool
+    {
+        return $this->sectionPath->isSingleFile($section);
     }
 
     /**

@@ -19,6 +19,7 @@ use Magebit\Documentation\Api\PageRepositoryInterface;
 use Magebit\Documentation\Api\SyntaxHighlighterInterface;
 use Magebit\Documentation\Model\CurrentPage;
 use Magebit\Documentation\Model\Markdown\UrlBuilder;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 /**
@@ -33,6 +34,7 @@ class Content implements ArgumentInterface
      * @param MarkdownRendererInterface $renderer
      * @param SyntaxHighlighterInterface $highlighter
      * @param UrlBuilder $urlBuilder
+     * @param SectionPath $sectionPath
      */
     public function __construct(
         private readonly CurrentPage $currentPage,
@@ -40,7 +42,8 @@ class Content implements ArgumentInterface
         private readonly PageRepositoryInterface $pageRepository,
         private readonly MarkdownRendererInterface $renderer,
         private readonly SyntaxHighlighterInterface $highlighter,
-        private readonly UrlBuilder $urlBuilder
+        private readonly UrlBuilder $urlBuilder,
+        private readonly SectionPath $sectionPath
     ) {
     }
 
@@ -89,7 +92,8 @@ class Content implements ArgumentInterface
         $crumbs = [$module->getTitle(), $section->getName()];
         $page = $this->pageAt($section, $current['path']);
 
-        if ($page !== null) {
+        // A one-file section's only page carries the section's name, so it would say it twice.
+        if ($page !== null && !$this->sectionPath->isSingleFile($section)) {
             $crumbs[] = $page->getTitle();
         }
 

@@ -16,6 +16,8 @@ use League\CommonMark\Extension\FrontMatter\FrontMatterExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use Magebit\Documentation\Model\Markdown\EnvironmentBuilder;
 use Magebit\Documentation\Model\Markdown\LinkRewriter;
+use Magebit\Documentation\Model\Markdown\PageLocator;
+use Magebit\Documentation\Model\Markdown\PathNormalizer;
 use Magebit\Documentation\Model\Markdown\Renderer;
 use Magebit\Documentation\Model\Markdown\UrlBuilder;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -89,7 +91,11 @@ class RendererTest extends TestCase
         $urlBuilder = $this->createMock(UrlBuilder::class);
         $urlBuilder->method('page')->willThrowException(new \RuntimeException('no url'));
         $this->logger->expects($this->once())->method('error');
-        $renderer = new Renderer(new EnvironmentBuilder([], []), new LinkRewriter($urlBuilder), $this->logger);
+        $renderer = new Renderer(
+            new EnvironmentBuilder([], []),
+            new LinkRewriter($urlBuilder, $this->createMock(PageLocator::class), new PathNormalizer()),
+            $this->logger
+        );
 
         $this->assertSame('', $renderer->render('[x](other.md)', $this->context('page.md')));
     }
@@ -98,7 +104,7 @@ class RendererTest extends TestCase
     {
         $renderer = new Renderer(
             new EnvironmentBuilder([], ['html_input' => 'allow']),
-            new LinkRewriter($this->urlBuilder),
+            new LinkRewriter($this->urlBuilder, $this->createMock(PageLocator::class), new PathNormalizer()),
             $this->logger
         );
 
@@ -109,7 +115,7 @@ class RendererTest extends TestCase
     {
         $renderer = new Renderer(
             new EnvironmentBuilder([], ['max_nesting_level' => '50']),
-            new LinkRewriter($this->urlBuilder),
+            new LinkRewriter($this->urlBuilder, $this->createMock(PageLocator::class), new PathNormalizer()),
             $this->logger
         );
 
@@ -147,7 +153,7 @@ class RendererTest extends TestCase
     {
         return new Renderer(
             new EnvironmentBuilder($extensions, []),
-            new LinkRewriter($this->urlBuilder),
+            new LinkRewriter($this->urlBuilder, $this->createMock(PageLocator::class), new PathNormalizer()),
             $this->logger
         );
     }

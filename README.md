@@ -64,12 +64,12 @@ picture.
 
 ### `<documentation>`
 
-One folder of Markdown pages.
+A folder of Markdown pages or a single page that opens directly from the sidebar.
 
 | Attribute | Required | Description |
 |---|---|---|
 | `name` | yes | Section label in the sidebar. Also the key that merges declarations. |
-| `path` | yes | Folder holding the Markdown files. See [Paths](#paths). |
+| `path` | yes | Folder holding Markdown files or one file ending in `.md`. See [Paths](#paths) and [Images](#images). |
 | `acl` | no | ACL resource an admin must hold to see the section. |
 | `sortOrder` | no | Position among the module's sections, lower first. Default `100`. |
 
@@ -109,6 +109,14 @@ A section whose path does not resolve is dropped from the tree without an error,
 `magebit:documentation:validate` catches. A section whose path resolves but whose folder holds no
 Markdown is dropped too; validate passes on that one, so check `magebit:documentation:list` — a
 section missing from that table has an empty folder.
+
+### Docs kept in the project
+
+A project can show Markdown kept in its own repository, with no module: `docs::guide` points at
+`<Magento root>/docs/guide`, and the mapping goes in `app/etc/documentation.xml`, read after every
+module's file. A `<documentation>` path may also name one `.md` file, shown as a one-page section,
+and a relative link to a page of another section opens it there. See
+[Docs kept in the project](Docs/2-registering-documentation.md#docs-kept-in-the-project).
 
 ### Adding sections to another module's group
 
@@ -191,8 +199,12 @@ Images are served by an admin controller, not by static content, so they do not 
 ![Order flow](images/flow.png)
 ```
 
-The path is resolved relative to the page and must stay **inside the section folder** — an image
-outside it, or above it via `..`, returns a 404. Allowed types are `png`, `jpg`, `jpeg`, `gif`, `svg`
+For a folder section, keep the image inside the section folder and link to it relative to the page.
+For a standalone page or changelog, replace the file's `.md` extension with `.images` to name its
+image folder. For example, `README.md` can link to `README.images/flow.png` and `CHANGELOG.md` to
+`CHANGELOG.images/flow.png`. Both folders sit beside their respective files.
+
+Paths outside the allowed folder return a 404. Allowed types are `png`, `jpg`, `jpeg`, `gif`, `svg`
 and `webp`, up to 8 MB. SVGs are served with a restrictive `Content-Security-Policy`, so an SVG that
 pulls in external resources will not render them.
 
@@ -270,6 +282,8 @@ Prints every registered section with its module, title, resolved absolute path a
 reads the tree unfiltered, because the command line has no admin session and an ACL-filtered tree
 would come back empty. A section that does not resolve is already gone from that tree, so it will not
 be listed — which is what the second command is for.
+
+Add `--paths` to list, after the table, each section's folder and the path of every page in it.
 
 ```bash
 bin/magento magebit:documentation:validate

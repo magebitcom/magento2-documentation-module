@@ -11,12 +11,14 @@ declare(strict_types=1);
 namespace Magebit\Documentation\Test\Unit\ViewModel;
 
 use Magebit\Documentation\Api\DocumentationTreeInterface;
+use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\CurrentPage;
 use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\ModuleDocs;
 use Magebit\Documentation\Model\Data\Page;
 use Magebit\Documentation\Model\Data\Section;
 use Magebit\Documentation\Model\Markdown\UrlBuilder;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\ViewModel\Sidebar;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\UrlInterface;
@@ -42,6 +44,21 @@ class SidebarTest extends TestCase
         $this->assertSame([], $sidebar->getTree());
         $this->assertNull($sidebar->getCurrent());
         $this->assertFalse($sidebar->isActive('Vendor_A', 'Guide', 'intro.md'));
+    }
+
+    public function testOnlySingleFilesOpenDirectlyEvenWhenAFolderHasOnePage(): void
+    {
+        $sidebar = new Sidebar(
+            $this->createStub(DocumentationTreeInterface::class),
+            $this->createStub(CurrentPage::class),
+            $this->createStub(UrlBuilder::class),
+            new SectionPath($this->createStub(PathResolverInterface::class))
+        );
+        $root = new Category('', 100, [new Page('README.md', 'README.md', 'Overview', 100, true)], []);
+
+        $this->assertTrue($sidebar->isSingleFile(new Section('Overview', 'Docs/README.md', null, 10, $root, false)));
+        $this->assertTrue($sidebar->isSingleFile(new Section('Changes', 'CHANGELOG.md', null, 20, $root, true)));
+        $this->assertFalse($sidebar->isSingleFile(new Section('Guide', 'Docs', null, 30, $root, false)));
     }
 
     public function testBuildsThePageUrlOfATreeEntry(): void
@@ -100,7 +117,12 @@ class SidebarTest extends TestCase
             }
         );
 
-        return new Sidebar($tree, new CurrentPage($request, $tree), new UrlBuilder($url));
+        return new Sidebar(
+            $tree,
+            new CurrentPage($request, $tree),
+            new UrlBuilder($url),
+            new SectionPath($this->createStub(PathResolverInterface::class))
+        );
     }
 
     /**

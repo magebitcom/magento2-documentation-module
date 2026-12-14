@@ -51,7 +51,7 @@ interface SectionInterface
     public function getRoot(): CategoryInterface;
 
     /**
-     * Whether this section renders as a changelog instead of a page tree.
+     * Whether this section was registered with a changelog element.
      *
      * @return bool
      */

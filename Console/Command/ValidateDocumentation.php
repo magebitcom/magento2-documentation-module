@@ -10,9 +10,9 @@ declare(strict_types=1);
 
 namespace Magebit\Documentation\Console\Command;
 
-use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\Config\Converter;
 use Magebit\Documentation\Model\Config\Data as ConfigData;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magento\Framework\Acl\AclResource\ProviderInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -32,13 +32,13 @@ class ValidateDocumentation extends Command
 
     /**
      * @param ConfigData $config
-     * @param PathResolverInterface $pathResolver
+     * @param SectionPath $sectionPath
      * @param ProviderInterface $aclResourceProvider
      * @param string|null $name
      */
     public function __construct(
         private readonly ConfigData $config,
-        private readonly PathResolverInterface $pathResolver,
+        private readonly SectionPath $sectionPath,
         private readonly ProviderInterface $aclResourceProvider,
         ?string $name = null
     ) {
@@ -118,7 +118,7 @@ class ValidateDocumentation extends Command
     }
 
     /**
-     * Whether a section points at something that exists, a file for a changelog and a directory otherwise.
+     * Whether the registered Markdown file or directory exists.
      *
      * @param string $moduleName
      * @param DocSection $section
@@ -126,11 +126,7 @@ class ValidateDocumentation extends Command
      */
     private function resolves(string $moduleName, array $section): bool
     {
-        if ($section['isChangelog']) {
-            return $this->pathResolver->resolveChangelogFile($moduleName, $section['path']) !== null;
-        }
-
-        return $this->pathResolver->resolveSectionRoot($moduleName, $section['path']) !== null;
+        return $this->sectionPath->resolve($moduleName, $section) !== null;
     }
 
     /**

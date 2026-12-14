@@ -17,7 +17,12 @@ use Magebit\Documentation\Model\Config\Converter;
 use Magebit\Documentation\Model\Config\Data as ConfigData;
 use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\Page;
+use Magebit\Documentation\Model\Path\Resolver;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\Model\Tree\Builder;
+use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Component\ComponentRegistrarInterface;
+use Magento\Framework\Filesystem\Driver\File;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -133,6 +138,25 @@ class BuilderTest extends TestCase
         );
     }
 
+    public function testBuildsASingleDocumentationPageWithoutMarkingItAsAChangelog(): void
+    {
+        $resolver = $this->createMock(PathResolverInterface::class);
+        $resolver->expects($this->never())->method('resolveSectionRoot');
+        $resolver->expects($this->once())->method('resolveChangelogFile')
+            ->with('Vendor_A', 'Docs/Start.MD')
+            ->willReturn(['path' => '/abs/Docs/Start.MD', 'fileName' => 'Start.MD']);
+        $scanner = $this->createMock(DirectoryScannerInterface::class);
+        $scanner->expects($this->never())->method('scan');
+
+        $config = $this->sectionConfig('Overview', 'Docs/Start.MD', 10);
+        $tree = $this->builder(['Vendor_A' => $this->moduleConfig('A', 10, [$config])], $resolver, $scanner)->build();
+        $section = $tree['Vendor_A']->getSections()[0];
+
+        $this->assertFalse($section->isChangelog());
+        $this->assertSame('Overview', $section->getRoot()->getPages()[0]->getTitle());
+        $this->assertSame('Start.MD', $section->getRoot()->getPages()[0]->getRelativePath());
+    }
+
     public function testBuildsAChangelogFromASingleFileWithoutScanning(): void
     {
         $resolver = $this->createMock(PathResolverInterface::class);
@@ -178,6 +202,32 @@ class BuilderTest extends TestCase
         $this->assertSame([], $tree);
     }
 
+    public function testDropsAProjectSectionWhoseFolderIsMissingAndKeepsTheOthers(): void
+    {
+        [$resolver, $root] = $this->projectResolver();
+        $scanner = $this->createMock(DirectoryScannerInterface::class);
+        $scanner->method('scan')->willReturn(new Category('', 100, [new Page('a.md', 'a.md', 'A', 1, false)], []));
+
+        try {
+            $tree = $this->builder(
+                ['ProjectGuide' => $this->moduleConfig('Project Guide', 10, [
+                    $this->sectionConfig('Guide', 'docs::manuals', 10),
+                    $this->sectionConfig('Old', 'docs::missing', 20),
+                ])],
+                $resolver,
+                $scanner
+            )->build();
+        } finally {
+            // phpcs:ignore Magento2.Security.InsecureFunction
+            exec('rm -rf ' . escapeshellarg($root));
+        }
+
+        $this->assertSame(['Guide'], array_map(
+            static fn ($section): string => $section->getName(),
+            $tree['ProjectGuide']->getSections()
+        ));
+    }
+
     /**
      * @param array<string, DocModule> $config
      * @param bool $resolves
@@ -186,7 +236,7 @@ class BuilderTest extends TestCase
      */
     private function build(array $config, bool $resolves = true, bool $empty = false): array
     {
-        $configData = $this->createMock(ConfigData::class);
+        $configData = $this->createStub(ConfigData::class);
         $configData->method('get')->willReturn($config);
 
         $resolver = $this->createMock(PathResolverInterface::class);
@@ -199,7 +249,7 @@ class BuilderTest extends TestCase
                 : new Category('', 100, [new Page('a.md', 'a.md', 'A', 1, false)], [])
         );
 
-        return (new Builder($configData, $resolver, $scanner))->build();
+        return (new Builder($configData, new SectionPath($resolver), $scanner))->build();
     }
 
     /**
@@ -213,10 +263,10 @@ class BuilderTest extends TestCase
         PathResolverInterface $resolver,
         DirectoryScannerInterface $scanner
     ): Builder {
-        $configData = $this->createMock(ConfigData::class);
+        $configData = $this->createStub(ConfigData::class);
         $configData->method('get')->willReturn($config);
 
-        return new Builder($configData, $resolver, $scanner);
+        return new Builder($configData, new SectionPath($resolver), $scanner);
     }
 
     /**
@@ -274,5 +324,21 @@ class BuilderTest extends TestCase
         $scanner->method('scan')->willReturn(new Category('', 100, [new Page('a.md', 'a.md', 'A', 1, false)], []));
 
         return $scanner;
+    }
+
+    /**
+     * A real resolver whose Magento root holds docs/manuals and no module.
+     *
+     * @return array{Resolver, string} The resolver and the temporary root to remove afterwards
+     */
+    private function projectResolver(): array
+    {
+        $root = (string)realpath(sys_get_temp_dir()) . '/magedoc-' . uniqid('', true);
+        mkdir($root . '/docs/manuals', 0777, true);
+
+        $directoryList = $this->createMock(DirectoryList::class);
+        $directoryList->method('getRoot')->willReturn($root);
+
+        return [new Resolver($this->createMock(ComponentRegistrarInterface::class), new File(), $directoryList), $root];
     }
 }

@@ -13,7 +13,7 @@ namespace Magebit\Documentation\Model;
 use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\DocumentationTreeInterface;
 use Magebit\Documentation\Api\PageRepositoryInterface;
-use Magebit\Documentation\Api\PathResolverInterface;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\Model\Scanner\FrontMatterReader;
 use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Filesystem\Driver\File as FileDriver;
@@ -24,18 +24,16 @@ use Psr\Log\LoggerInterface;
  */
 class PageRepository implements PageRepositoryInterface
 {
-    private const MARKDOWN_EXTENSIONS = ['md'];
-
     /**
      * @param DocumentationTreeInterface $tree
-     * @param PathResolverInterface $pathResolver
+     * @param SectionPath $sectionPath
      * @param FileDriver $fileDriver
      * @param FrontMatterReader $frontMatterReader
      * @param LoggerInterface $logger
      */
     public function __construct(
         private readonly DocumentationTreeInterface $tree,
-        private readonly PathResolverInterface $pathResolver,
+        private readonly SectionPath $sectionPath,
         private readonly FileDriver $fileDriver,
         private readonly FrontMatterReader $frontMatterReader,
         private readonly LoggerInterface $logger
@@ -64,7 +62,7 @@ class PageRepository implements PageRepositoryInterface
         SectionInterface $section,
         string $relativePath
     ): ?string {
-        $absolutePath = $this->resolve($moduleName, $section, $relativePath);
+        $absolutePath = $this->sectionPath->resolvePage($moduleName, $section, $relativePath);
 
         if ($absolutePath === null) {
             return null;
@@ -93,35 +91,8 @@ class PageRepository implements PageRepositoryInterface
             return [];
         }
 
-        $absolutePath = $this->resolve($moduleName, $section, $relativePath);
+        $absolutePath = $this->sectionPath->resolvePage($moduleName, $section, $relativePath);
 
         return $absolutePath === null ? [] : $this->frontMatterReader->read($absolutePath);
-    }
-
-    /**
-     * Turn a section and a request path into an absolute file path, or nothing when refused.
-     *
-     * A changelog section holds one file named by configuration, so the request path is not used.
-     *
-     * @param string $moduleName
-     * @param SectionInterface $section
-     * @param string $relativePath
-     * @return string|null
-     */
-    private function resolve(string $moduleName, SectionInterface $section, string $relativePath): ?string
-    {
-        if ($section->isChangelog()) {
-            $changelog = $this->pathResolver->resolveChangelogFile($moduleName, $section->getPath());
-
-            return $changelog === null ? null : $changelog['path'];
-        }
-
-        $sectionRoot = $this->pathResolver->resolveSectionRoot($moduleName, $section->getPath());
-
-        if ($sectionRoot === null) {
-            return null;
-        }
-
-        return $this->pathResolver->resolveFile($sectionRoot, $relativePath, self::MARKDOWN_EXTENSIONS);
     }
 }

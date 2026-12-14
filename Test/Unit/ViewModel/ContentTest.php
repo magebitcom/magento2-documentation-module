@@ -13,6 +13,7 @@ namespace Magebit\Documentation\Test\Unit\ViewModel;
 use Magebit\Documentation\Api\DocumentationTreeInterface;
 use Magebit\Documentation\Api\MarkdownRendererInterface;
 use Magebit\Documentation\Api\PageRepositoryInterface;
+use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Api\SyntaxHighlighterInterface;
 use Magebit\Documentation\Model\CurrentPage;
 use Magebit\Documentation\Model\Data\Category;
@@ -20,6 +21,7 @@ use Magebit\Documentation\Model\Data\ModuleDocs;
 use Magebit\Documentation\Model\Data\Page;
 use Magebit\Documentation\Model\Data\Section;
 use Magebit\Documentation\Model\Markdown\UrlBuilder;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magebit\Documentation\ViewModel\Content;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\UrlInterface;
@@ -94,6 +96,33 @@ class ContentTest extends TestCase
             ['Vendor A', 'Guide', 'Usage'],
             $this->content(self::AT_USAGE)->getBreadcrumb()
         );
+    }
+
+    public function testBreadcrumbOfAOneFileSectionDoesNotRepeatTheSection(): void
+    {
+        $page = new Page('README.md', 'README.md', 'Overview', 100, true);
+        $section = new Section(
+            'Overview',
+            'docs::manuals/README.md',
+            null,
+            10,
+            new Category('', 100, [$page], []),
+            false
+        );
+        $module = new ModuleDocs('UserManual', 'User Manual', null, 10, [$section]);
+        $tree = $this->createMock(DocumentationTreeInterface::class);
+        $tree->method('get')->willReturn(['UserManual' => $module]);
+        $tree->method('getSection')->willReturn($section);
+
+        $content = $this->content(
+            ['module' => 'UserManual', 'section' => 'Overview', 'path' => 'README.md'],
+            null,
+            null,
+            null,
+            $tree
+        );
+
+        $this->assertSame(['User Manual', 'Overview'], $content->getBreadcrumb());
     }
 
     public function testBreadcrumbStopsAtTheSectionWhenThePageIsUnknown(): void
@@ -196,7 +225,8 @@ class ContentTest extends TestCase
             $pages,
             $renderer,
             $highlighter,
-            new UrlBuilder($url)
+            new UrlBuilder($url),
+            new SectionPath($this->createStub(PathResolverInterface::class))
         );
     }
 

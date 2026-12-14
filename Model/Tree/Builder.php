@@ -14,13 +14,13 @@ use Magebit\Documentation\Api\Data\CategoryInterface;
 use Magebit\Documentation\Api\Data\ModuleDocsInterface;
 use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\DirectoryScannerInterface;
-use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Model\Config\Converter;
 use Magebit\Documentation\Model\Config\Data as ConfigData;
 use Magebit\Documentation\Model\Data\Category;
 use Magebit\Documentation\Model\Data\ModuleDocs;
 use Magebit\Documentation\Model\Data\Page;
 use Magebit\Documentation\Model\Data\Section;
+use Magebit\Documentation\Model\Path\SectionPath;
 
 /**
  * Builds the full documentation tree from configuration and disk, without any ACL filtering.
@@ -34,12 +34,12 @@ class Builder
 
     /**
      * @param ConfigData $config
-     * @param PathResolverInterface $pathResolver
+     * @param SectionPath $sectionPath
      * @param DirectoryScannerInterface $scanner
      */
     public function __construct(
         private readonly ConfigData $config,
-        private readonly PathResolverInterface $pathResolver,
+        private readonly SectionPath $sectionPath,
         private readonly DirectoryScannerInterface $scanner
     ) {
     }
@@ -86,11 +86,15 @@ class Builder
         $built = [];
 
         foreach ($sections as $section) {
-            $root = $section['isChangelog']
-                ? $this->buildChangelogRoot($moduleName, $section)
-                : $this->buildScannedRoot($moduleName, $section);
+            $location = $this->sectionPath->resolve($moduleName, $section);
+            if ($location === null) {
+                continue;
+            }
 
-            if ($root === null) {
+            $root = $location['fileName'] === null
+                ? $this->scanner->scan($location['path'])
+                : $this->buildSingleFileRoot($section['name'], $location['fileName']);
+            if ($root->isEmpty()) {
                 continue;
             }
 
@@ -108,47 +112,15 @@ class Builder
     }
 
     /**
-     * Scan a documentation directory, or nothing when it does not resolve or holds no pages.
+     * Wrap a Markdown file in a one-page category.
      *
-     * @param string $moduleName
-     * @param DocSection $section
-     * @return CategoryInterface|null
+     * @param string $name
+     * @param string $fileName
+     * @return CategoryInterface
      */
-    private function buildScannedRoot(string $moduleName, array $section): ?CategoryInterface
+    private function buildSingleFileRoot(string $name, string $fileName): CategoryInterface
     {
-        $absoluteRoot = $this->pathResolver->resolveSectionRoot($moduleName, $section['path']);
-
-        if ($absoluteRoot === null) {
-            return null;
-        }
-
-        $root = $this->scanner->scan($absoluteRoot);
-
-        return $root->isEmpty() ? null : $root;
-    }
-
-    /**
-     * Wrap a changelog file in a one-page category, or nothing when the file does not resolve.
-     *
-     * @param string $moduleName
-     * @param DocSection $section
-     * @return CategoryInterface|null
-     */
-    private function buildChangelogRoot(string $moduleName, array $section): ?CategoryInterface
-    {
-        $changelog = $this->pathResolver->resolveChangelogFile($moduleName, $section['path']);
-
-        if ($changelog === null) {
-            return null;
-        }
-
-        $page = new Page(
-            $changelog['fileName'],
-            $changelog['fileName'],
-            $section['name'],
-            self::DEFAULT_SORT_ORDER,
-            true
-        );
+        $page = new Page($fileName, $fileName, $name, self::DEFAULT_SORT_ORDER, true);
 
         return new Category('', self::DEFAULT_SORT_ORDER, [$page], []);
     }

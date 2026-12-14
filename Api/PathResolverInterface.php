@@ -19,7 +19,8 @@ interface PathResolverInterface
      * Resolve a configured section path to an absolute directory.
      *
      * @param string $contextModule Module whose documentation.xml declared the path
-     * @param string $configuredPath "Docs", "Vendor_B::Docs" or "Docs/Guide"
+     * @param string $configuredPath "Docs", "Vendor_B::Docs", "Docs/Guide", or "docs::guide" for the
+     *                               project's own docs folder in the Magento root
      * @return string|null Absolute directory, or null when it does not resolve
      */
     public function resolveSectionRoot(string $contextModule, string $configuredPath): ?string;
@@ -35,7 +36,7 @@ interface PathResolverInterface
     public function resolveFile(string $sectionRoot, string $relativePath, array $allowedExtensions): ?string;
 
     /**
-     * Resolve a changelog entry, whose configured path points at a file rather than a directory.
+     * Resolve the Markdown file registered for a changelog or a single documentation page.
      *
      * @param string $contextModule Module whose documentation.xml declared the path
      * @param string $configuredPath "CHANGELOG.md" or "Vendor_B::docs/CHANGELOG.md"

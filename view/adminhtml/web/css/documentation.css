@@ -237,6 +237,10 @@
     background: var(--doc-surface-muted);
 }
 
+.doc-node._single .doc-page-link {
+    padding-left: 17px;
+}
+
 .doc-page-link._active {
     font-weight: 600;
     background: var(--doc-active-bg);
@@ -310,6 +314,19 @@
 .doc-content ul,
 .doc-content ol {
     padding-left: 20px;
+}
+
+/* Admin themes built on Tailwind (Hyvä admin) reset list markers on every list */
+.doc-content ul {
+    list-style: disc outside;
+}
+
+.doc-content ul ul {
+    list-style-type: circle;
+}
+
+.doc-content ol {
+    list-style: decimal outside;
 }
 
 .doc-content img {

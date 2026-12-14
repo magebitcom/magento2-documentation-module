@@ -1,6 +1,13 @@
 parameters:
     level: 9
     treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        # CI uses PHPUnit 9, which reads @dataProvider and lacks the PHPUnit 10+ attribute.
+        -
+            identifier: attribute.notFound
+            message: '#^Attribute class PHPUnit\\Framework\\Attributes\\DataProvider does not exist\.$#'
+            path: Test/Unit/*
+            reportUnmatched: false
     paths:
         - .
     excludePaths:

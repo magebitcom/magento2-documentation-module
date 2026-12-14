@@ -14,7 +14,12 @@ use Magebit\Documentation\Api\PathResolverInterface;
 use Magebit\Documentation\Console\Command\ValidateDocumentation;
 use Magebit\Documentation\Model\Config\Converter;
 use Magebit\Documentation\Model\Config\Data as ConfigData;
+use Magebit\Documentation\Model\Path\Resolver;
+use Magebit\Documentation\Model\Path\SectionPath;
 use Magento\Framework\Acl\AclResource\ProviderInterface;
+use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Component\ComponentRegistrarInterface;
+use Magento\Framework\Filesystem\Driver\File;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -208,6 +213,54 @@ class ValidateDocumentationTest extends TestCase
         $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
     }
 
+    public function testNamesAProjectSectionWhoseFolderIsMissing(): void
+    {
+        [$resolver, $root] = $this->projectResolver();
+
+        try {
+            $tester = $this->runCommand(
+                ['ProjectGuide' => $this->moduleConfig([
+                    $this->sectionConfig('Guide', 'docs::manuals'),
+                    $this->sectionConfig('Old', 'docs::missing'),
+                ])],
+                $resolver
+            );
+        } finally {
+            // phpcs:ignore Magento2.Security.InsecureFunction
+            exec('rm -rf ' . escapeshellarg($root));
+        }
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+        $this->assertStringContainsString(
+            'ProjectGuide / Old: path "docs::missing" does not resolve.',
+            $tester->getDisplay()
+        );
+        $this->assertStringNotContainsString('ProjectGuide / Guide', $tester->getDisplay());
+    }
+
+    public function testChecksAProjectOneFileSectionAsAFile(): void
+    {
+        [$resolver, $root] = $this->projectResolver();
+        file_put_contents($root . '/docs/manuals/README.md', "# Overview\n");
+
+        try {
+            $tester = $this->runCommand(
+                ['UserManual' => $this->moduleConfig([
+                    $this->sectionConfig('Overview', 'docs::manuals/README.md'),
+                    $this->sectionConfig('Gone', 'docs::manuals/GONE.md'),
+                ])],
+                $resolver
+            );
+        } finally {
+            // phpcs:ignore Magento2.Security.InsecureFunction
+            exec('rm -rf ' . escapeshellarg($root));
+        }
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+        $this->assertStringContainsString('UserManual / Gone', $tester->getDisplay());
+        $this->assertStringNotContainsString('UserManual / Overview', $tester->getDisplay());
+    }
+
     /**
      * Run the command over one configuration and return the tester holding its output.
      *
@@ -236,7 +289,7 @@ class ValidateDocumentationTest extends TestCase
         $provider = $this->createMock(ProviderInterface::class);
         $provider->method('getAclResources')->willReturn($aclResources);
 
-        $tester = new CommandTester(new ValidateDocumentation($configData, $resolver, $provider));
+        $tester = new CommandTester(new ValidateDocumentation($configData, new SectionPath($resolver), $provider));
         $tester->execute([], $separateStderr ? ['capture_stderr_separately' => true] : []);
 
         return $tester;
@@ -270,5 +323,21 @@ class ValidateDocumentationTest extends TestCase
     private function changelogConfig(string $name, string $path): array
     {
         return ['name' => $name, 'path' => $path, 'acl' => null, 'sortOrder' => 1000, 'isChangelog' => true];
+    }
+
+    /**
+     * A real resolver whose Magento root holds docs/manuals and no module.
+     *
+     * @return array{Resolver, string} The resolver and the temporary root to remove afterwards
+     */
+    private function projectResolver(): array
+    {
+        $root = (string)realpath(sys_get_temp_dir()) . '/magedoc-' . uniqid('', true);
+        mkdir($root . '/docs/manuals', 0777, true);
+
+        $directoryList = $this->createMock(DirectoryList::class);
+        $directoryList->method('getRoot')->willReturn($root);
+
+        return [new Resolver($this->createMock(ComponentRegistrarInterface::class), new File(), $directoryList), $root];
     }
 }

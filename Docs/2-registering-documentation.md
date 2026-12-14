@@ -35,19 +35,19 @@ Groups sections under one heading in the sidebar.
 
 ## The `<documentation>` element
 
-One folder of Markdown pages.
+One folder of Markdown pages, or one Markdown file.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
 | `name` | yes | Section label in the sidebar. |
-| `path` | yes | Folder holding the Markdown files. |
+| `path` | yes | Folder holding the Markdown files, or one file ending in `.md`. A single page opens from a sidebar link labelled with the section's `name`. See [Images](3-writing-documentation.md#images) for its image folder. |
 | `acl` | no | ACL resource an admin must hold to see this section. |
 | `sortOrder` | no | Position among the module's sections, lower first. Default `100`. |
 
 ## The `<changelog>` element
 
 Points at a single Markdown **file** instead of a folder, so the `CHANGELOG.md` already sitting in
-your module root can be shown without moving or copying it.
+your module root can be shown without moving or copying it. The sidebar shows it as a single link.
 
 ```xml
 <module name="Vendor_Module" title="My Module">
@@ -101,6 +101,46 @@ Give the parent module's name and your section joins its group. Nothing has to c
 
 Two sections declared with the same `name` under the same module are one section: the later
 declaration wins.
+
+## Docs kept in the project
+
+A project can show Markdown it keeps in its own repository, with no module of its own. Put the folder
+under `docs/` in the Magento root, and map it in `app/etc/documentation.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magebit_Documentation:etc/documentation.xsd">
+    <module name="ProjectGuide" title="Project Guide" sortOrder="10">
+        <documentation name="Guide" path="docs::guide" sortOrder="10"/>
+    </module>
+</config>
+```
+
+- `docs::<folder>` resolves to `<Magento root>/docs/<folder>`, whichever `<module>` declares it. A
+  path that leaves that folder, such as `docs::../app/etc`, is refused.
+- The project file is read after every module's `documentation.xml`, with the same schema. A
+  `<module>` here with the name of a real module adds its sections to that module's heading, as
+  above. Any other name is a heading of its own.
+- `acl` works as for a module's section. Declare the resource in a module's `etc/acl.xml`, because
+  `app/etc` holds no ACL file.
+- The folder and `app/etc/documentation.xml` must be in the tree you deploy. A mapped folder that is
+  missing is dropped from the menu, and `magebit:documentation:validate` names it.
+- Each folder can be a section of its own, so its sub-folders become the second menu level, and a
+  file can be one too:
+
+  ```xml
+  <module name="UserManual" title="User Manual" sortOrder="10">
+      <documentation name="Overview" path="docs::manuals/README.md" sortOrder="10"/>
+      <documentation name="Orders and returns" path="docs::manuals/orders" sortOrder="20"/>
+  </module>
+  ```
+
+  A relative link from one of these sections to a page of another opens it there.
+- After changing the file, or adding, removing or renaming a page, run
+  `bin/magento cache:clean config magebit_documentation`.
+- `bin/magento magebit:documentation:list --paths` shows the file or folder each section resolves to and
+  every page in it, so you can check the viewer shows the pages you expect.
 
 ## Restricting a section
 
