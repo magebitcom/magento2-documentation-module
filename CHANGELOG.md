@@ -2,6 +2,27 @@
 
 Every entry below is generated from this module's conventional commit messages.
 
+## [1.2.0](https://github.com/magebitcom/magento2-documentation-module/compare/v1.1.0...v1.2.0) - 2026-12-14
+
+### Features
+- Support images on standalone documentation pages and changelogs ([3fa127d](https://github.com/magebitcom/magento2-documentation-module/commit/3fa127d0f30cf81719efd68f82e970b2565a35f6))
+- Show a one-file section as a single sidebar link ([aff52c0](https://github.com/magebitcom/magento2-documentation-module/commit/aff52c00c89f205ca54f6290fa941326c92d352d))
+- Serve a one-file documentation section and open links into other sections ([2c9f8e2](https://github.com/magebitcom/magento2-documentation-module/commit/2c9f8e2246e8a10891af22986f5b476d6af445ce))
+- List each section's folder and pages with --paths ([34f4553](https://github.com/magebitcom/magento2-documentation-module/commit/34f455360484eb3b8033b4cbff09ffda69b372a1))
+- Read a project mapping from app/etc/documentation.xml ([042e097](https://github.com/magebitcom/magento2-documentation-module/commit/042e09777e8f6e7fe15ca130d6a879ab75efe97b))
+- Resolve docs:: paths under the project's root docs folder ([ecad0be](https://github.com/magebitcom/magento2-documentation-module/commit/ecad0be3fb8397365029545168e2e87d54090107))
+
+### Bug Fixes
+- Show bullets and step numbers in documentation lists on Hyvä admin themes ([33ec69e](https://github.com/magebitcom/magento2-documentation-module/commit/33ec69e97504ad0ad8bf2918c4b42751a28ccf39))
+- Fail on an unreadable project mapping and match docs:: only when written ([036b579](https://github.com/magebitcom/magento2-documentation-module/commit/036b5799ed4fa94e59bd6c47818dbddf73005ea0))
+
+### Refactoring
+- Inject the section path resolver through Magento ([5058962](https://github.com/magebitcom/magento2-documentation-module/commit/50589625a8e62ab5c59a629b9a446408e8b68738))
+- Share path normalization across Markdown link handlers ([689cdde](https://github.com/magebitcom/magento2-documentation-module/commit/689cdde86b9ab20a4dc6d3b73fcd1c496213848f))
+
+### Documentation
+- Describe project docs mapped from app/etc/documentation.xml ([93a7c01](https://github.com/magebitcom/magento2-documentation-module/commit/93a7c0135a89194ef67d4702cbb39bdbd7242e8f))
+
 ## [1.1.0](https://github.com/magebitcom/magento2-documentation-module/compare/v1.0.0...v1.1.0) - 2026-09-02
 
 ### Features
