@@ -98,6 +98,24 @@ class IndexerTest extends TestCase
         $this->assertStringNotContainsString('not a # heading', $record['headings']);
     }
 
+    public function testManualBookmarksStayOutOfSearchWithoutLosingHeadingOrProse(): void
+    {
+        $bookmark = '<a id="content-hyvä"></a>';
+        $content = "---\r\ntitle: Internal\r\n---\r\n" . $bookmark . "\r\n## New title\r\n\r\nDetails.";
+
+        $record = $this->buildOne($content, 'UserManual');
+
+        $this->assertSame("## New title\r\n\r\nDetails.", $record['body']);
+        $this->assertSame('New title', trim($record['headings']));
+    }
+
+    public function testOtherModulesKeepAnchorExamplesInSearch(): void
+    {
+        $example = '<a id="example"></a>';
+
+        $this->assertSame($example, $this->buildOne($example)['body']);
+    }
+
     public function testDropsFrontMatterFromTheBody(): void
     {
         $record = $this->buildOne("---\ntitle: Invoices\norder: 5\n---\n\nreal prose here\n");
@@ -283,13 +301,14 @@ class IndexerTest extends TestCase
      * Build a single-page tree from one markdown file and return its record.
      *
      * @param string $content
+     * @param string $module
      * @return array{module: string, moduleTitle: string, section: string, path: string, title: string,
      *     headings: string, body: string}
      */
-    private function buildOne(string $content): array
+    private function buildOne(string $content, string $module = 'Vendor_A'): array
     {
         $this->givenTree([
-            'Vendor_A' => $this->module('Vendor_A', 'Vendor A', [
+            $module => $this->module($module, 'Vendor A', [
                 $this->section('Guide', $this->rootWith(new Page('a.md', 'a.md', 'A', 1, false))),
             ]),
         ]);

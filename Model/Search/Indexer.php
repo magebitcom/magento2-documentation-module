@@ -15,6 +15,7 @@ use Magebit\Documentation\Api\Data\ModuleDocsInterface;
 use Magebit\Documentation\Api\Data\PageInterface;
 use Magebit\Documentation\Api\Data\SectionInterface;
 use Magebit\Documentation\Api\PageRepositoryInterface;
+use Magebit\Documentation\Model\Markdown\BookmarkStartParser;
 use Magebit\Documentation\Model\Tree\Builder;
 use Psr\Log\LoggerInterface;
 
@@ -135,6 +136,10 @@ class Indexer
             $page->getRelativePath()
         ) ?? '';
 
+        // Strip bookmarks before front matter removal can add a space to the first line.
+        if ($module->getModuleName() === BookmarkStartParser::MODULE) {
+            $content = $this->replace($content, ['~^' . BookmarkStartParser::LINE . '\r?$~mu' => '']);
+        }
         $cleaned = $this->replace($content, self::NOISE_PATTERNS);
 
         return [

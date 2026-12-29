@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace Magebit\Documentation\Model\Markdown;
 
 use League\CommonMark\Event\DocumentParsedEvent;
+use League\CommonMark\Extension\Attributes\AttributesExtension;
 use League\CommonMark\MarkdownConverter;
 use Magebit\Documentation\Api\MarkdownRendererInterface;
 use Psr\Log\LoggerInterface;
@@ -44,6 +45,14 @@ class Renderer implements MarkdownRendererInterface
     public function render(string $markdown, array $context): string
     {
         $environment = $this->environmentBuilder->create();
+        if ($context['module'] === BookmarkStartParser::MODULE) {
+            foreach ($environment->getExtensions() as $extension) {
+                if ($extension instanceof AttributesExtension) {
+                    $environment->addBlockStartParser(new BookmarkStartParser());
+                    break;
+                }
+            }
+        }
         $environment->addEventListener(
             DocumentParsedEvent::class,
             function (DocumentParsedEvent $event) use ($context): void {
