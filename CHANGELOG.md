@@ -2,6 +2,14 @@
 
 Every entry below is generated from this module's conventional commit messages.
 
+## [1.2.1](https://github.com/magebitcom/magento2-documentation-module/compare/v1.2.0...v1.2.1) - 2026-12-29
+
+### Bug Fixes
+- Preserve manual section bookmarks in the Magento admin ([4c72887](https://github.com/magebitcom/magento2-documentation-module/commit/4c728879a4fca13cfc273db40f9b6164dc3b1623))
+
+### Documentation
+- Explain how to copy non-ASCII manual bookmarks ([c7dae00](https://github.com/magebitcom/magento2-documentation-module/commit/c7dae0078ae4446add4a0072d4e6cb750464109a))
+
 ## [1.2.0](https://github.com/magebitcom/magento2-documentation-module/compare/v1.1.0...v1.2.0) - 2026-12-14
 
 ### Features
