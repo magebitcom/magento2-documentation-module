@@ -153,6 +153,7 @@ heading, paragraph or list. A renamed heading keeps its new permalink too.
 ```
 
 Leave a blank line before the bookmark. Use the exact form above with no indentation.
+Decode any percent-encoded characters first. For example, write `caf%C3%A9` as `café`.
 Start the ID with a letter. Use letters, combining marks, numbers, underscores or hyphens.
 Use one bookmark per block and a unique ID on the page, including generated permalinks.
 Avoid blocks with their own ID, callouts and diagrams.
