@@ -10,10 +10,12 @@ declare(strict_types=1);
 
 namespace Magebit\Documentation\Test\Unit\Model\Markdown;
 
+use League\CommonMark\Extension\Attributes\AttributesExtension;
 use League\CommonMark\Extension\ExtensionInterface;
 use League\CommonMark\Extension\ExternalLink\ExternalLinkExtension;
 use League\CommonMark\Extension\FrontMatter\FrontMatterExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
+use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 use Magebit\Documentation\Model\Markdown\EnvironmentBuilder;
 use Magebit\Documentation\Model\Markdown\LinkRewriter;
 use Magebit\Documentation\Model\Markdown\PageLocator;
@@ -44,6 +46,50 @@ class RendererTest extends TestCase
         $this->urlBuilder->method('page')->willReturn(self::PAGE_URL);
         $this->urlBuilder->method('asset')->willReturn('https://shop.test/admin/asset?path=diagram.png');
         $this->logger = $this->createMock(LoggerInterface::class);
+    }
+
+    public function testManualBookmarksTargetTheNextBlockAndKeepTheNewHeadingLink(): void
+    {
+        $renderer = $this->renderer([
+            'attributes' => new AttributesExtension(),
+            'heading_permalink' => new HeadingPermalinkExtension(),
+        ]);
+        $markdown = <<<'MD'
+Earlier paragraph.
+
+<a id="content-old-title"></a>
+
+## New title
+
+<a id="content-hyvä"></a>
+Details.
+
+<a id="old-steps"></a>
+- First step
+MD;
+
+        $html = $renderer->render($markdown, ['module' => 'UserManual'] + $this->context('guide.md'));
+
+        $this->assertStringContainsString('<h2 id="content-old-title">', $html);
+        $this->assertStringContainsString('id="content-new-title"', $html);
+        $this->assertStringContainsString('<p id="content-hyvä">Details.</p>', $html);
+        $this->assertStringContainsString('<ul id="old-steps">', $html);
+    }
+
+    public function testOnlyStandaloneManualBookmarksBecomeIds(): void
+    {
+        $renderer = $this->renderer(['attributes' => new AttributesExtension()]);
+        $context = $this->context('guide.md');
+        $manual = ['module' => 'UserManual'] + $context;
+        $bookmark = '<a id="example"></a>';
+        $markdown = $bookmark . "\nDetails.";
+
+        $this->assertStringNotContainsString('id="example"', $renderer->render($markdown, $context));
+        $this->assertStringContainsString('Details.', $this->renderer([])->render($markdown, $manual));
+        $html = $renderer->render("~~~html\n" . $bookmark . "\n~~~\n\n"
+            . '<a id="example" title="extra"></a>' . "\nDetails.", $manual);
+        $this->assertStringContainsString('&lt;a id=', $html);
+        $this->assertStringNotContainsString('id="example"', $html);
     }
 
     public function testKeepsRewrittenPageLinksInternalWhileMarkingRealExternalLinks(): void

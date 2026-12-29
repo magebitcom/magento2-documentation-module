@@ -141,6 +141,26 @@ turned into `configuration.md`. Add the extension.
 
 Absolute URLs, `mailto:` links and plain `#anchors` are passed through untouched.
 
+### Keep a manual bookmark after renaming a heading
+
+In the [UserManual group](2-registering-documentation.md), copy the old link's fragment
+without the leading `#` into a standalone bookmark. The old link then opens the next
+heading, paragraph or list. A renamed heading keeps its new permalink too.
+
+```markdown
+<a id="content-old-title"></a>
+## New title
+```
+
+Leave a blank line before the bookmark. Use the exact form above with no indentation.
+Start the ID with a letter. Use letters, combining marks, numbers, underscores or hyphens.
+Use one bookmark per block and a unique ID on the page, including generated permalinks.
+Avoid blocks with their own ID, callouts and diagrams.
+
+The reader uses the default attributes extension. It keeps bookmarks out of search results
+and still strips raw HTML. After updating the manual, run
+`bin/magento cache:clean magebit_documentation` to refresh search.
+
 ## Images
 
 Images are served by an admin controller straight off disk, so there is no static content deploy to
